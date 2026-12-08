@@ -5,14 +5,15 @@ const Battle = require('../models/Battle');
 const Creature = require('../models/Creature');
 const Spawn = require('../models/Spawn');
 const B = require('../engine/battle');
-const { SPECIES, LEGEND } = require('../data/species');
+const { SPECIES, LEGEND, RARITY } = require('../data/species');
 const { MOVES } = require('../data/moves');
 const { ITEMS } = require('../data/items');
 const { ZONE, ARENAS, LEAGUE, cityOf, levelCap } = require('../data/world');
-const { effectiveness } = require('../data/types');
+const { effectiveness, TYPES } = require('../data/types');
 const cards = require('../render/cards');
 const ui = require('../util/v2');
-const { e, fx, typeE, itemE } = require('../util/emojis');
+const { e, fx, typeE, typesE, itemE } = require('../util/emojis');
+const { withLock } = require('../util/locks');
 const { fmt } = require('../util/format');
 const { UserError } = require('../util/errors');
 const { getConfig, artMap } = require('./guilds');
@@ -22,6 +23,17 @@ const { log } = require('./logger');
 const { isSleeping } = require('../engine/care');
 
 const newId = () => crypto.randomBytes(6).toString('hex');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// pausa entre a ação do primeiro lado e a do segundo, para o turno ser lido em duas partes
+const FRAME_MS = Number(process.env.BATTLE_FRAME_MS ?? 1600);
+
+// Bônus de XP por tipo de batalha: selvagem 1×, treinadores 1,5×, Torre 1,5×, ginásio 1,75× e Liga 2×.
+function battleBonus(kind, ctx = {}) {
+  if (kind !== 'npc') return 1;
+  if (ctx.leagueStep != null) return 2;
+  if (ctx.arenaId) return 1.75;
+  return 1.5;
+}
 const BATTLE_ITEMS = ['pocao', 'super_pocao', 'hiper_pocao', 'pocao_maxima', 'reviver', 'reviver_max', 'antidoto', 'pomada', 'relaxante', 'sino', 'aquecedor', 'cura_total', 'elixir'];
 
 async function activeBattleOf(guildId, userId) {
@@ -55,7 +67,7 @@ async function create(i, { kind, foe, context = {}, zone, settingsExtra = {} }) 
       { id: i.user.id, name: t.name, team, avatar: t.look },
       { id: foe.id || 'npc', name: foe.name, ai: true, title: foe.title, team: foe.team.map(c => B.makeBattler(c, { fullHeal: true })), items: foe.items || {} }
     ],
-    settings: { xpMult: cfg.economy.xpMult, catchMult: cfg.economy.catchMult, ...settingsExtra },
+    settings: { xpMult: cfg.economy.xpMult, catchMult: cfg.economy.catchMult, trainerBonus: battleBonus(kind, context), ...settingsExtra },
     meta: { zone }
   });
   // códex: visto
@@ -87,8 +99,30 @@ function moveButton(id, me, foe, idx, disabled) {
   const mv = MOVES[slot.id];
   const eff = mv.cat !== 'S' ? effectiveness(mv.type, foe.types) : 1;
   const style = slot.pp <= 0 ? 'secondary' : eff > 1 ? 'success' : 'primary';
-  return ui.btn(`${id}:mv:${idx}`, `${mv.name} ${slot.pp}/${slot.maxPp}`, { style, icon: `t_${mv.type}`, disabled: disabled || slot.pp <= 0 });
+  return ui.btn(`${id}:mv:${idx}`, `${mv.name} · ${TYPES[mv.type].name} ${slot.pp}/${slot.maxPp}`, { style, icon: `t_${mv.type}`, disabled: disabled || slot.pp <= 0 });
 }
+
+const CAT_NAME = { F: 'Físico', E: 'Especial', S: 'Status' };
+function effLabel(eff) {
+  if (eff === 0) return 'sem efeito';
+  if (eff > 1) return '**super efetivo**';
+  if (eff < 1) return 'pouco efetivo';
+  return 'efeito normal';
+}
+// Lista dos golpes com elemento, categoria, poder e efetividade contra o oponente atual
+function movesInfo(me, foe) {
+  return me.moves.map(slot => {
+    const mv = MOVES[slot.id];
+    const parts = [TYPES[mv.type].name, CAT_NAME[mv.cat] || mv.cat];
+    if (mv.power) parts.push(`Poder ${mv.power}`);
+    if (mv.cat !== 'S') parts.push(effLabel(effectiveness(mv.type, foe.types)));
+    return `-# ${typeE(mv.type)} **${mv.name}** · ${parts.join(' · ')}`;
+  }).join('\n');
+}
+
+const rarityOf = b => { const r = SPECIES[b.speciesId].rarity; return `${e(`r_${r}`)} ${RARITY[r].name}`; };
+// Uma linha por primal: nome, nível, elementos e raridade
+const whoLine = (label, b, hp = null) => `${label} **${B.displayName(b)}** Nv. ${b.level}${hp ? ` • ${hp}` : ''}\n-# ${typesE(b.types, true)} • ${rarityOf(b)}`;
 
 // controles de quem está jogando (side s)
 function controls(doc, s, view = 'main', owner = doc.users[s], prefix = 'act') {
@@ -135,10 +169,11 @@ function controls(doc, s, view = 'main', owner = doc.users[s], prefix = 'act') {
   }
   const noPp = !me.moves.some(m => m.pp > 0);
   const moveRow = noPp ? ui.row(ui.btn(`${base}:mv:-1`, 'Esforço Final', { style: 'danger', icon: 'espada' })) : ui.row(...[0, 1, 2, 3].map(idx => moveButton(base, me, foe, idx)));
+  const info = noPp ? null : ui.text(movesInfo(me, foe));
   const actions = [ui.btn(`${base}:view:bag`, 'Mochila', { icon: 'mochila', disabled: !st.settings.allowItems }), ui.btn(`${base}:view:switch`, 'Trocar', { icon: 'troca', disabled: B.alive(side).length < 2 })];
   if (st.settings.allowCapture) actions.push(ui.btn(`${base}:view:capture`, 'Capturar', { style: 'success', icon: 'capsula' }));
   actions.push(st.kind === 'wild' ? ui.btn(`${base}:run`, 'Fugir', { style: 'danger', icon: 'fugir' }) : ui.btn(`${base}:ff`, 'Desistir', { style: 'danger', icon: 'bandeira' }));
-  return [moveRow, ui.row(...actions)];
+  return [info, moveRow, ui.row(...actions)];
 }
 
 async function resolveControls(items, t) {
@@ -162,7 +197,7 @@ function headline(doc) {
   return { icon: 'mapa', title: `${SPECIES[foe.speciesId].name} selvagem`, sub: `${ZONE[ctx.zone]?.name || 'Natureza'}${foe.shiny ? ' • Brilhante!' : ''}` };
 }
 
-async function renderPayload(doc, { viewerSide = 0, view = 'main', ephemeralControls = false, extra = [] } = {}) {
+async function renderPayload(doc, { viewerSide = 0, view = 'main', ephemeralControls = false, extra = [], frame = false } = {}) {
   const st = doc.state;
   const cfg = await getConfig(doc.guildId);
   const h = headline(doc);
@@ -171,21 +206,31 @@ async function renderPayload(doc, { viewerSide = 0, view = 'main', ephemeralCont
   const foe = st.sides[1 - viewerSide].team[st.sides[1 - viewerSide].active];
   const logText = st.log.slice(-9).map(l => fx(l)).join('\n') || '...';
   let ctrls = [];
-  if (st.kind === 'pvp') {
+  if (frame) {
+    ctrls = [ui.text(`-# ${e('ampulheta')} Resolvendo o turno...`)];
+  } else if (st.kind === 'pvp') {
     if (!st.over) ctrls = [ui.row(ui.btn(`b:pvp:0:${doc._id}`, 'Escolher ação', { style: 'primary', icon: 'batalha' }), ui.btn(`b:pvpff:0:${doc._id}`, 'Desistir', { style: 'danger', icon: 'bandeira' }))];
   } else {
     const t = await trainers.get(doc.guildId, doc.users[0]);
     ctrls = await resolveControls(controls(doc, 0, view), t);
   }
-  const status = st.kind === 'pvp'
-    ? `${e('ampulheta')} ${st.sides.map((s, idx) => `${s.name}: ${st.pending[idx] || (st.needSwitch[idx] && false) ? 'pronto' : st.needSwitch[idx] ? 'escolhendo substituto' : 'escolhendo'}`).join(' • ')}`
-    : `${typeE(me.types[0])} **${B.displayName(me)}** ${hpText(me)}  •  ${typeE(foe.types[0])} **${B.displayName(foe)}** Nv. ${foe.level}`;
+  let status;
+  if (st.kind === 'pvp') {
+    const [a, b] = st.sides.map(s => s.team[s.active]);
+    status = [
+      whoLine(`${e('perfil')} ${st.sides[0].name}:`, a, `${Math.round((a.hp / a.maxHp) * 100)}% PV`),
+      whoLine(`${e('perfil')} ${st.sides[1].name}:`, b, `${Math.round((b.hp / b.maxHp) * 100)}% PV`),
+      st.over || frame ? null : `-# ${e('ampulheta')} ${st.sides.map((s, idx) => `${s.name}: ${st.pending[idx] ? 'pronto' : st.needSwitch[idx] ? 'escolhendo substituto' : 'escolhendo'}`).join(' • ')}`
+    ].filter(Boolean).join('\n');
+  } else {
+    status = [whoLine(`${e('alvo')} Oponente:`, foe), whoLine(`${e('batalha')} Seu primal:`, me, hpText(me))].join('\n');
+  }
   const body = [
     ui.header(h.icon, h.title, h.sub),
     ui.gallery('batalha.png'),
     ui.text(logText),
     ui.sep(),
-    ui.text(`-# ${status}`),
+    ui.text(status),
     ...extra,
     ...ctrls
   ];
@@ -208,10 +253,29 @@ async function spawnStillValid(doc) {
   return sp && sp.status === 'active' && sp.lockedBy === doc.users[0];
 }
 
+// Cópia da batalha no meio do turno (quadro devolvido por B.resolveTurn), só para desenhar
+function frameDoc(doc, fr) {
+  const st = doc.state;
+  return {
+    _id: doc._id, guildId: doc.guildId, kind: doc.kind, users: doc.users, context: doc.context, channelId: doc.channelId, messageId: doc.messageId,
+    state: { ...st, sides: fr.sides, flash: fr.flash, lastMove: fr.lastMove, log: st.log.slice(0, fr.logLen), turn: st.turn - 1, over: false, pending: [null, null], needSwitch: [false, false] }
+  };
+}
+
+// Mostra o turno em partes: primeiro a ação de quem agiu antes, depois a do outro (o estado final vem a seguir)
+async function playFrames(show, doc, frames) {
+  for (const fr of frames || []) {
+    try { await show(await renderPayload(frameDoc(doc, fr), { frame: true })); } catch (err) { console.error('[Batalha] Quadro do turno falhou:', err.message); return; }
+    await sleep(FRAME_MS);
+  }
+}
+
 async function act(i, battleId, action, arg, client) {
   const { doc, side } = await loadFor(i, battleId);
   const st = doc.state;
   if (doc.kind === 'pvp') throw new UserError('Use o botão **Escolher ação** da batalha.');
+  // terminou mas não foi encerrada (falha no meio do encerramento): encerra agora
+  if (st.over) return finish(i, doc, client);
   if (action === 'view') return ui.send(i, await renderPayload(doc, { view: arg }));
   if (!(await spawnStillValid(doc))) {
     st.over = true; st.endReason = 'run'; st.log = ['O primal selvagem fugiu para longe...'];
@@ -249,18 +313,27 @@ async function act(i, battleId, action, arg, client) {
   try { B.submit(st, side, a); } catch (err) { throw new UserError(err.message); }
   await t.save();
   B.autoAI(st);
-  if (B.ready(st)) B.resolveTurn(st);
+  const frames = B.ready(st) ? B.resolveTurn(st) : [];
   // registra no códex o oponente que entrou
   const foe = st.sides[1].team[st.sides[1].active];
   if (foe) { trainers.seen(t, foe.speciesId); await t.save(); }
-  if (st.over) return finish(i, doc, client);
   await save(doc);
+  await playFrames(p => ui.send(i, p), doc, frames);
+  if (st.over) return finish(i, doc, client);
   return ui.send(i, await renderPayload(doc));
 }
 
 // ── PvP ──
-async function pvpMenu(i, battleId) {
+// PvP terminado mas ainda marcado como ativo (o encerramento falhou no meio): encerra e avisa
+async function pvpGuard(doc, client) {
+  if (!doc.state.over) return;
+  await finishPvp(client, doc);
+  throw new UserError('Esta batalha já terminou.', { icon: 'trofeu' });
+}
+
+async function pvpMenu(i, battleId, client) {
   const { doc, side } = await loadFor(i, battleId);
+  await pvpGuard(doc, client);
   const payload = await pvpControls(doc, side, 'main');
   return i.followUp({ ...payload, flags: ui.V2 | ui.EPHEMERAL });
 }
@@ -280,9 +353,13 @@ async function pvpControls(doc, side, view = 'main', note) {
   return ui.view(ui.container(body), { ephemeral: true });
 }
 
-async function pvpAct(i, battleId, action, arg, client) {
+// Os dois jogadores mexem na mesma batalha: a trava por batalha impede que um clique apague a ação do outro.
+const pvpAct = (i, battleId, action, arg, client) => withLock(`battle:${battleId}`, () => pvpActLocked(i, battleId, action, arg, client));
+
+async function pvpActLocked(i, battleId, action, arg, client) {
   const { doc, side } = await loadFor(i, battleId);
   const st = doc.state;
+  await pvpGuard(doc, client);
   if (action === 'view') return ui.send(i, await pvpControls(doc, side, arg));
   let a;
   if (action === 'mv') a = { type: 'move', index: Number(arg) };
@@ -291,17 +368,22 @@ async function pvpAct(i, battleId, action, arg, client) {
   else throw new UserError('Ação indisponível no PvP.');
   if (st.pending[side] && !st.needSwitch[side]) throw new UserError('Você já escolheu sua ação neste turno.');
   try { B.submit(st, side, a); } catch (err) { throw new UserError(err.message); }
+  let frames = [];
   if (a.type === 'forfeit') { st.log = [`${e('bandeira')} **${st.sides[side].name}** desistiu.`]; st.over = true; st.winner = 1 - side; st.endReason = 'forfeit'; }
-  else if (B.ready(st)) B.resolveTurn(st);
+  else if (B.ready(st)) frames = B.resolveTurn(st);
   await save(doc);
-  await ui.send(i, await pvpControls(doc, side, 'main', st.over ? `${e('trofeu')} A batalha terminou!` : st.pending[side] ? `${e('ok')} Ação registrada.` : `${e('ok')} Pronto!`));
+  const note = st.over ? `${e('trofeu')} A batalha terminou!` : st.pending[side] ? `${e('ok')} Ação registrada. Aguardando o oponente...` : frames.length || a.type !== 'switch' ? `${e('ok')} Turno resolvido! Escolha a próxima ação.` : `${e('ok')} Pronto!`;
+  await ui.send(i, await pvpControls(doc, side, 'main', note)).catch(err => console.error('[PvP] Falha ao responder:', err.message));
+  await playFrames(p => editPublic(client, doc, p), doc, frames);
   if (st.over) return finishPvp(client, doc);
   return refreshPublic(client, doc);
 }
 
-async function pvpForfeit(i, battleId, client) {
+const pvpForfeit = (i, battleId, client) => withLock(`battle:${battleId}`, () => pvpForfeitLocked(i, battleId, client));
+async function pvpForfeitLocked(i, battleId, client) {
   const { doc, side } = await loadFor(i, battleId);
   const st = doc.state;
+  await pvpGuard(doc, client);
   st.over = true; st.winner = 1 - side; st.endReason = 'forfeit';
   st.log = [`{bandeira} **${st.sides[side].name}** desistiu da batalha.`];
   await save(doc);
@@ -309,26 +391,64 @@ async function pvpForfeit(i, battleId, client) {
   return finishPvp(client, doc);
 }
 
+async function editPublic(client, doc, payload) {
+  const channel = await client.channels.fetch(doc.channelId);
+  const msg = await channel.messages.fetch(doc.messageId);
+  await msg.edit({ components: payload.components, files: payload.files, attachments: [], flags: ui.V2, allowedMentions: { parse: [] } });
+}
+
 async function refreshPublic(client, doc, extra = []) {
-  try {
-    const channel = await client.channels.fetch(doc.channelId);
-    const msg = await channel.messages.fetch(doc.messageId);
-    const payload = await renderPayload(doc, { extra });
-    await msg.edit({ components: payload.components, files: payload.files, attachments: [], flags: ui.V2, allowedMentions: { parse: [] } });
-  } catch (err) { console.error('[PvP] Falha ao atualizar mensagem:', err.message); }
+  try { await editPublic(client, doc, await renderPayload(doc, { extra })); } catch (err) { console.error('[PvP] Falha ao atualizar mensagem:', err.message); }
+}
+
+// XP do PvP: cada primal ganha pelos adversários que enfrentou, pelo nível real deles (não o normalizado).
+// Vencedor 1,5×, perdedor 0,6×. Desistência logo no começo não rende XP (evita farm entre amigos).
+async function pvpXp(client, doc) {
+  const st = doc.state;
+  if (st.endReason === 'forfeit' && st.turn <= 3) return [];
+  const cfg = await getConfig(doc.guildId);
+  const progress = require('./progress');
+  const lines = [];
+  for (const s of [0, 1]) {
+    const mine = st.sides[s].team;
+    const foes = st.sides[1 - s].team;
+    const won = st.winner === s && st.endReason !== 'draw';
+    if (st.endReason === 'forfeit' && !won) continue;
+    const t = await trainers.get(doc.guildId, doc.users[s]);
+    if (!t) continue;
+    const docs = await Creature.find({ _id: { $in: mine.map(b => b.cid).filter(Boolean) }, ownerId: doc.users[s] });
+    for (const c of docs) {
+      const b = mine.find(x => x.cid === String(c._id));
+      const faced = foes.filter(f => (f.facedBy || []).includes(b.uid));
+      if (!faced.length) continue;
+      const mult = (won ? 1.5 : 0.6) * cfg.economy.xpMult;
+      const xp = Math.max(1, Math.floor(faced.reduce((a, f) => {
+        const lvl = f.baseLevel || f.level;
+        return a + B.battleXp(f.speciesId, lvl, mult) * B.levelFactor(lvl, c.level);
+      }, 0)));
+      const r = await progress.grantXp(c, t, xp, { arts: artMap(cfg), client, guildId: doc.guildId });
+      await c.save();
+      lines.push(`${e('xp')} **${creatures.nameOf(c)}** (${st.sides[s].name}) ganhou **${fmt(xp)} XP**.`, ...r.lines);
+    }
+    await t.save();
+  }
+  return lines;
 }
 
 async function finishPvp(client, doc) {
   const st = doc.state;
+  // só um encerramento por batalha, mesmo com cliques simultâneos
+  const res = await Battle.updateOne({ _id: doc._id, active: true }, { $set: { active: false, state: st, updatedAt: new Date() } });
   doc.active = false;
-  await save(doc);
+  if (!res.modifiedCount) return;
   const winner = st.winner; const loser = 1 - winner;
   const tw = await trainers.get(doc.guildId, doc.users[winner]);
   const tl = await trainers.get(doc.guildId, doc.users[loser]);
   if (tw) { tw.stats.pvpWins++; await tw.save(); }
   if (tl) { tl.stats.pvpLosses++; await tl.save(); }
   st.log.push(`{trofeu} **${st.sides[winner].name}** venceu a batalha!`);
-  await refreshPublic(client, doc, [ui.sep(), ui.text(`### ${e('trofeu')} Vencedor: <@${doc.users[winner]}>`)]);
+  const xpLines = await pvpXp(client, doc).catch(err => { console.error('[PvP] XP falhou:', err.message); return []; });
+  await refreshPublic(client, doc, [ui.sep(), ui.text([`### ${e('trofeu')} Vencedor: <@${doc.users[winner]}>`, ...xpLines.map(l => fx(l))].join('\n'))]);
   log(client, doc.guildId, 'batalha', 'Batalha PvP encerrada', [`${e('trofeu')} Vencedor: <@${doc.users[winner]}>`, `${e('desmaio')} Derrotado: <@${doc.users[loser]}>`, `Motivo: ${st.endReason === 'forfeit' ? 'desistência' : 'nocaute'} • ${st.turn - 1} turnos`]);
 }
 
@@ -357,6 +477,7 @@ async function finish(i, doc, client) {
       c.care.energy = Math.max(0, c.care.energy - 6); c.care.hunger = Math.max(0, c.care.hunger - 4);
       if (won) { c.record.wins++; c.care.happiness = Math.min(100, c.care.happiness + 2); } else if (st.endReason === 'ko') c.record.losses++;
     }
+    if (b.xpGained > 0) lines.push(`${e('xp')} **${creatures.nameOf(c)}** ganhou **${fmt(b.xpGained)} XP**${st.settings.trainerBonus > 1 ? ` (bônus de ${String(st.settings.trainerBonus).replace('.', ',')}× pelo tipo de batalha)` : ''}.`);
     if (c.level > prevLevel) {
       lines.push(`${e('sobe')} **${creatures.nameOf(c)}** chegou ao nível **${c.level}**.`);
       const to = creatures.canEvolveByLevel(c);

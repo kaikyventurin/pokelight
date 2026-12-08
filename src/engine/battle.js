@@ -33,6 +33,8 @@ function makeBattler(c, opts = {}) {
     speciesId: c.speciesId,
     nickname: c.nickname || null,
     level,
+    // nível real do primal (no PvP com nível normalizado, o XP usa este)
+    baseLevel: c.level || level,
     xp: c.xp || 0,
     gender: c.gender || 'N',
     shiny: !!c.shiny,
@@ -163,11 +165,20 @@ function priorityOf(state, s, a) {
 }
 function speedOf(b) { let v = b.stats.spe * stageMul(b.stages.spe); if (b.status === 'paralysis') v *= 0.5; return v; }
 
+// Quadro intermediário do turno: o que a cena mostra depois da ação de um lado e antes da do outro.
+const frameOf = state => ({
+  sides: JSON.parse(JSON.stringify(state.sides)),
+  flash: state.flash, lastMove: state.lastMove, logLen: state.log.length
+});
+
+// Resolve o turno. Devolve os quadros intermediários (um depois de cada ação que não seja a última), para a
+// interface mostrar primeiro um lado agindo e depois o outro. O estado final é o próprio state.
 function resolveTurn(state, rng = Math.random) {
   if (!ready(state)) throw new Error('Aguardando ações.');
   state.log = [];
   state.flash = null;
   state.lastMove = null;
+  const frames = [];
   const order = [0, 1].sort((a, b) => {
     const pa = priorityOf(state, a, state.pending[a]); const pb = priorityOf(state, b, state.pending[b]);
     if (pa !== pb) return pb - pa;
@@ -181,6 +192,7 @@ function resolveTurn(state, rng = Math.random) {
     const action = state.pending[s];
     const me = active(state, s);
     if (action.type === 'move' && me.hp <= 0) continue;
+    if (!first) frames.push(frameOf(state));
     runAction(state, s, action, rng, first);
     first = false;
     checkFaints(state);
@@ -189,7 +201,7 @@ function resolveTurn(state, rng = Math.random) {
   for (const s of [0, 1]) { const b = active(state, s); if (b) b.flinch = false; }
   state.pending = [null, null];
   state.turn++;
-  return state;
+  return frames;
 }
 
 function runAction(state, s, action, rng, first) {
@@ -251,6 +263,8 @@ function tryCapture(state, s, action, rng) {
   if (caught) {
     state.log.push(`{brilho} ${'· '.repeat(3)}**Capturado!** ${displayName(target)} agora é seu!`);
     state.capture = { item: item.id };
+    // capturar também ensina: quem enfrentou o primal ganha XP como se o tivesse derrotado
+    if (state.settings.exp && !state.sides[s].ai) grantXp(state, s, target);
     finish(state, s, 'capture');
   } else {
     state.log.push(`${'· '.repeat(shakes)}{desmaio} Ah não! **${displayName(target)}** escapou da cápsula!`);
@@ -415,12 +429,12 @@ function grantXp(state, s, fainted) {
   const participants = side.team.filter(b => fainted.facedBy.includes(b.uid) && b.hp > 0);
   if (!participants.length) return;
   const sp = SPECIES[fainted.speciesId];
-  const base = Math.floor(sp.xp * fainted.level / 7 * state.settings.trainerBonus * state.settings.xpMult);
-  const each = Math.max(1, Math.floor(base / participants.length));
+  const base = battleXp(fainted.speciesId, fainted.level, state.settings.trainerBonus * state.settings.xpMult);
   for (const b of participants) {
     const happyBonus = b.happiness >= 80 ? 1.1 : 1;
     const hungry = b.hunger < 15 ? 0.5 : 1;
-    gainXp(state, b, Math.floor(each * happyBonus * hungry));
+    const each = base * levelFactor(fainted.level, b.level) / participants.length;
+    gainXp(state, b, Math.max(1, Math.floor(each * happyBonus * hungry)));
     // treino (pontos de esforço)
     let total = Object.values(b.training).reduce((a, v) => a + v, 0);
     for (const [k, v] of Object.entries(sp.yield)) {
@@ -428,6 +442,16 @@ function grantXp(state, s, fainted) {
       if (add > 0) { b.training[k] = (b.training[k] || 0) + add; total += add; }
     }
   }
+}
+
+// XP por derrotar (ou capturar) um primal: raridade e nível do adversário, vezes o bônus do tipo de batalha.
+function battleXp(speciesId, foeLevel, mult = 1) {
+  return SPECIES[speciesId].xp * foeLevel / 7 * mult;
+}
+// Vencer um adversário de nível mais alto rende mais; um bem mais fraco rende menos.
+function levelFactor(foeLevel, myLevel) {
+  const f = Math.pow((2 * foeLevel + 10) / (foeLevel + myLevel + 10), 1.5);
+  return Math.min(2, Math.max(0.4, f));
 }
 
 function gainXp(state, b, amount) {
@@ -459,4 +483,4 @@ function finish(state, winner, reason) {
 // Evoluções pendentes após a batalha (nível)
 const pendingEvolutions = side => side.team.filter(b => b.levelUps > 0).map(b => ({ uid: b.uid, to: evolutionFor(b.speciesId, { level: b.level }) })).filter(e => e.to);
 
-module.exports = { makeBattler, createBattle, submit, ready, autoAI, resolveTurn, validate, active, alive, displayName, stageMul, gainXp, pendingEvolutions, foeOf };
+module.exports = { makeBattler, createBattle, submit, ready, autoAI, resolveTurn, validate, active, alive, displayName, stageMul, gainXp, battleXp, levelFactor, pendingEvolutions, foeOf };

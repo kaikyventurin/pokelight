@@ -263,3 +263,33 @@ test('arte vetorial própria para cada espécie e evolução', () => {
   // nenhuma evolução repete exatamente o desenho de outra espécie
   assert.strictEqual(looks.size, Object.keys(ALL).length);
 });
+
+test('turno em partes: um quadro entre a ação do primeiro e a do segundo', () => {
+  const st = battle('pvp');
+  B.submit(st, 0, { type: 'move', index: 0 });
+  B.submit(st, 1, { type: 'move', index: 0 });
+  const frames = B.resolveTurn(st, seeded(3));
+  assert.ok(Array.isArray(frames));
+  assert.ok(frames.length <= 1);
+  if (frames.length) {
+    assert.ok(frames[0].logLen <= st.log.length);
+    assert.strictEqual(frames[0].sides.length, 2);
+  }
+});
+
+test('XP: rende mais contra adversário de nível maior e capturar também dá XP', () => {
+  assert.ok(B.levelFactor(40, 20) > B.levelFactor(20, 20));
+  assert.ok(B.levelFactor(10, 40) < 1);
+  const st = battle();
+  B.submit(st, 0, { type: 'capture', item: 'capsula_mestra' });
+  B.autoAI(st);
+  B.resolveTurn(st);
+  assert.ok(st.sides[0].team[0].xpGained > 0);
+});
+
+test('treinador aleatório respeita o limite de nível', () => {
+  for (const z of ZONES) {
+    const npc = randomTrainer(z, Math.random, 8);
+    assert.ok(npc.team.every(c => c.level <= 8), `${z.id}: ${npc.team.map(c => c.level)}`);
+  }
+});
