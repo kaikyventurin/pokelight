@@ -1,7 +1,7 @@
 'use strict';
 // Botões das aparições selvagens nos canais: batalhar, lançar cápsula rápida e ver no Códex.
 const Spawn = require('../models/Spawn');
-const { SPECIES, RARITY } = require('../data/species');
+const { SPECIES, RARITY, LEGEND } = require('../data/species');
 const { ITEMS } = require('../data/items');
 const { ZONE, cityOf, levelCap } = require('../data/world');
 const { fitToCap, MIN_LEVEL } = require('../engine/generate');
@@ -106,7 +106,7 @@ async function quickThrow(i, id, client) {
     cfg.stats.captures++; cfg.save().catch(() => {});
     lines = `${e('brilho')} **Capturado!** ${name} entrou na sua ${created.location === 'party' ? 'equipe' : 'caixa'}!`;
     log(client, i.guildId, 'captura', 'Primal capturado', [`${e('perfil')} <@${i.user.id}> capturou **${name}** Nv. ${c.level}${c.shiny ? ` ${e('brilho')} **Brilhante**` : ''}`, `${itemE(itemId)} ${it.name} (lançamento direto) • ${ZONE[sp.zone]?.name || '—'}`]);
-    if (c.shiny || ['lendario', 'mitico'].includes(SPECIES[c.speciesId].rarity)) log(client, i.guildId, 'raro', 'Captura especial!', [`<@${i.user.id}> capturou ${c.shiny ? 'um **brilhante** ' : ''}**${name}**!`]);
+    if (c.shiny || LEGEND.includes(SPECIES[c.speciesId].rarity)) log(client, i.guildId, 'raro', 'Captura especial!', [`<@${i.user.id}> capturou ${c.shiny ? 'um **brilhante** ' : ''}**${name}**!`]);
   } else if (Math.random() < 0.2) {
     sp.status = 'fled'; await sp.save();
     lines = `${e('fugir')} ${name} escapou da cápsula e **fugiu** para longe!`;

@@ -10,7 +10,9 @@ const RARITY_DEFAULTS = {
   raro: { catchRate: 60, xp: 170 },
   epico: { catchRate: 45, xp: 200 },
   lendario: { catchRate: 3, xp: 300 },
-  mitico: { catchRate: 3, xp: 320 }
+  mitico: { catchRate: 3, xp: 320 },
+  ultramitico: { catchRate: 3, xp: 340 },
+  celestial: { catchRate: 3, xp: 360 }
 };
 
 function S(id, name, emoji, types, base, opts = {}) {
@@ -116,6 +118,10 @@ S('fulgurax', 'Fulgurax', '⚡', ['raio', 'vento'], [90, 95, 90, 135, 100, 130],
 S('terranox', 'Terranox', '🌋', ['terra', 'draco'], [110, 140, 120, 90, 90, 90], { rarity: 'lendario', growth: 'lento', egg: 'indef', female: null, yield: { atk: 3 }, signature: [[1, 'fenda_tectonica']], desc: 'Dizem que os continentes são as escamas que ele deixou para trás.' });
 S('aethelion', 'Aethelion', '🌌', ['mente', 'luz'], [100, 100, 100, 120, 120, 120], { rarity: 'mitico', growth: 'lento', egg: 'indef', female: null, yield: { hp: 1, spa: 1, spd: 1 }, signature: [[1, 'aurora_eterna'], [1, 'mente_absoluta']], desc: 'A origem de todos os primais. Poucos acreditam que realmente exista.' });
 
+// ── Ultra mítico e celestial (só por evento ou pelo painel) ─
+S('cosmyrax', 'Cosmyrax', '🐉', ['draco', 'mente'], [105, 125, 100, 135, 105, 110], { rarity: 'ultramitico', growth: 'lento', egg: 'indef', female: null, yield: { atk: 1, spa: 2 }, desc: 'Dragão das galáxias, coberto de armadura dourada. Planetas giram em volta dele como luas obedientes.' });
+S('seraphyx', 'Seraphyx', '🕊️', ['luz', 'vento'], [110, 110, 110, 140, 130, 120], { rarity: 'celestial', growth: 'lento', egg: 'indef', female: null, yield: { hp: 1, spa: 1, spd: 1 }, desc: 'A ave celestial de luz pura. Sua aura é tão intensa que a noite vira dia por onde ela passa.' });
+
 // pré-evolução (para ovos)
 const PREVO = {};
 for (const sp of Object.values(SPECIES)) if (sp.evo) PREVO[sp.evo.to] = sp.id;
@@ -127,8 +133,14 @@ const RARITY = {
   raro: { name: 'Raro', emoji: '🔵', weight: 10, color: 0x3b82f6 },
   epico: { name: 'Épico', emoji: '🟣', weight: 4, color: 0xa855f7 },
   lendario: { name: 'Lendário', emoji: '🟡', weight: 0.6, color: 0xf59e0b },
-  mitico: { name: 'Mítico', emoji: '🌈', weight: 0, color: 0xf472b6 }
+  mitico: { name: 'Mítico', emoji: '🌈', weight: 0, color: 0xf472b6 },
+  ultramitico: { name: 'Ultra Mítico', emoji: '🌌', weight: 0, color: 0x7c3aed },
+  celestial: { name: 'Celestial', emoji: '🌟', weight: 0, color: 0xf5e6ff }
 };
+
+// raridades de lendários: não procriam, não aparecem em ovos nem na Torre
+const LEGEND = ['lendario', 'mitico', 'ultramitico', 'celestial'];
+const isLegend = sp => LEGEND.includes(typeof sp === 'string' ? sp : sp?.rarity);
 
 const STARTERS = ORDER.filter(id => SPECIES[id].starter);
 const findSpecies = q => {
@@ -137,4 +149,4 @@ const findSpecies = q => {
   return SPECIES[k] || Object.values(SPECIES).find(s => s.name.toLowerCase() === k || String(s.num) === k.replace('#', '')) || null;
 };
 
-module.exports = { SPECIES, ORDER, RARITY, STARTERS, PREVO, baseForm, findSpecies, HABITAT };
+module.exports = { SPECIES, ORDER, RARITY, LEGEND, isLegend, STARTERS, PREVO, baseForm, findSpecies, HABITAT };

@@ -1,5 +1,5 @@
 'use strict';
-// Importa as artes geradas no Gemini para assets/primais/<id>.png (512×512, fundo transparente).
+// Importa as artes geradas no Gemini para assets/primais/<id>.png (512×512 em WebP, fundo transparente).
 // Formato principal: assets/gemini/folhaNN.png, uma folha com 3 famílias, uma por linha, cada linha com os
 // estágios lado a lado (do menor para o maior) em fundo branco. A folha 1 traz as famílias 1 a 3, a 2 traz
 // 4 a 6, e assim por diante. Também aceita assets/gemini/NN.png com uma família só (a família NN).
@@ -63,6 +63,47 @@ function removeBackground(img) {
     if (x < W - 1) push(p + 1);
     if (p >= W) push(p - W);
     if (p < W * (H - 1)) push(p + W);
+  }
+  // Buracos: fundo preso entre patas, asas ou teias. Só sai o que for branco quase puro e de bom tamanho,
+  // para não apagar barrigas e nuvens brancas, que sempre têm sombreado.
+  const HOLE = 7;
+  const minHole = W * H * 0.0004;
+  const seen = new Uint8Array(W * H);
+  for (let s = 0; s < W * H; s++) {
+    if (bg[s] || seen[s] || dist(s * 4) > HOLE) continue;
+    const comp = [s];
+    seen[s] = 1;
+    for (let c = 0; c < comp.length; c++) {
+      const p = comp[c];
+      const x = p % W;
+      for (const q of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, p - W, p + W]) {
+        if (q < 0 || q >= W * H || seen[q] || bg[q] || dist(q * 4) > HOLE) continue;
+        seen[q] = 1;
+        comp.push(q);
+      }
+    }
+    if (comp.length < minHole) continue;
+    // fundo preso termina num contorno escuro logo na borda; branco do corpo vai escurecendo aos poucos
+    const inComp = new Set(comp);
+    let edges = 0;
+    let sharp = 0;
+    for (const p of comp) {
+      const x = p % W;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const q = p + dx + dy * W;
+        if (x + dx < 0 || x + dx >= W || q < 0 || q >= W * H || inComp.has(q)) continue;
+        edges++;
+        let peak = 0;
+        for (let k = 1; k <= 5; k++) {
+          const xx = x + dx * k;
+          const r = p + (dx + dy * W) * k;
+          if (xx < 0 || xx >= W || r < 0 || r >= W * H) break;
+          peak = Math.max(peak, dist(r * 4));
+        }
+        if (peak > 85) sharp++;
+      }
+    }
+    if (edges && sharp / edges >= 0.55) for (const p of comp) bg[p] = 1;
   }
   for (let p = 0; p < W * H; p++) {
     const i = p * 4;
@@ -137,7 +178,7 @@ function cropTo512(cv, px, W, [x0, x1], [ry0, ry1]) {
   const dw = w * s;
   const dh = h * s;
   o.drawImage(cv, x0, y0, w, h, (SIZE - dw) / 2, SIZE - MARGIN - dh, dw, dh);
-  return out.toBuffer('image/png');
+  return out.toBuffer('image/webp', 90);
 }
 
 // Recorta uma imagem com uma ou mais famílias (uma por linha). Devolve as famílias que não deram certo.
@@ -151,7 +192,11 @@ async function importImage(file, fams) {
     if (cols.length !== fam.length) { failed.push(fam); return; }
     fam.forEach((id, j) => {
       const png = cropTo512(cv, px, W, cols[j], rows[r]);
-      if (png) fs.writeFileSync(path.join(OUT, `${id}.png`), png);
+      if (!png) return;
+      fs.writeFileSync(path.join(OUT, `${id}.webp`), png);
+      // uma arte .png antiga do mesmo primal teria prioridade sobre a nova
+      const old = path.join(OUT, `${id}.png`);
+      if (fs.existsSync(old)) fs.unlinkSync(old);
     });
   });
   return failed;

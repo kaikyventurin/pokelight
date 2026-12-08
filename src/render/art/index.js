@@ -5,7 +5,7 @@ const { createCanvas } = require('@napi-rs/canvas');
 const K = require('./kit');
 const A = require('./bodies_a');
 const B = require('./bodies_b');
-const { SPECIES } = require('../../data/species');
+const { SPECIES, isLegend } = require('../../data/species');
 const { BY_EMOJI } = require('../../data/art');
 
 const { tone, mix, rgba, oval, shape, limb, stroke, sparkle, TAU } = K;
@@ -129,7 +129,7 @@ const OBJECT_ARCH = new Set(['spirit', 'plant', 'golem', 'mollusk', 'fish']);
 const PREV = {};
 for (const s of Object.values(SPECIES)) for (const e of [].concat(s.evo || [])) if (e?.to) PREV[e.to] = s.id;
 function stageOf(sp) {
-  if (sp.rarity === 'lendario' || sp.rarity === 'mitico') return 2;
+  if (isLegend(sp)) return 2;
   let before = 0; let c = sp.id; while (PREV[c]) { before++; c = PREV[c]; }
   let after = 0; c = sp.id; while (SPECIES[c]?.evo) { after++; c = [].concat(SPECIES[c].evo)[0].to; }
   if (!before && !after) return 1;
@@ -162,7 +162,7 @@ function design(sp) {
   const line = mix(tone(skin, { l: -0.42, s: -0.1 }), '#24183a', 0.55);
   // proporções por estágio: filhotes com cabeça maior, formas finais mais robustas
   if (arch === 'quad' || arch === 'biped') f.headScale = (f.headScale || 1) * [1.14, 1, 0.94][st];
-  return { sp, arch, f, st, r, skin, belly, second, accent, mark, iris, line, lw: 7, types: sp.types, legend: sp.rarity === 'lendario' || sp.rarity === 'mitico' };
+  return { sp, arch, f, st, r, skin, belly, second, accent, mark, iris, line, lw: 7, types: sp.types, legend: isLegend(sp) };
 }
 
 // ── Enfeites de elemento ──

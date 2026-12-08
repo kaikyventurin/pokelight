@@ -22,7 +22,7 @@ const MILESTONES = [
   { at: 75, money: 80000, items: [['capsula_mestra', 1], ['ovo_misterioso', 2]] },
   { at: 100, money: 150000, items: [['fruto_ancestral', 5], ['essencia_genetica', 3]] },
   { at: 120, money: 250000, items: [['capsula_mestra', 2], ['pergaminho_temperamento', 3]] },
-  { at: 138, money: 500000, items: [['capsula_mestra', 5], ['fruto_ancestral', 10]] }
+  { at: 140, money: 500000, items: [['capsula_mestra', 5], ['fruto_ancestral', 10]] }
 ];
 
 function chain(id) {

@@ -1,7 +1,7 @@
 'use strict';
 // Progressão fora de batalha: subida de nível, evolução, uso de itens nos primais e ovos.
 const Creature = require('../models/Creature');
-const { SPECIES, ORDER, baseForm } = require('../data/species');
+const { SPECIES, ORDER, baseForm, LEGEND } = require('../data/species');
 const { MOVES } = require('../data/moves');
 const { ITEMS } = require('../data/items');
 const { NATURES, STAT_KEYS } = require('../data/world');
@@ -134,7 +134,7 @@ function eggData(speciesId, { genes, shinyRate = 512, hatchMult = 1 } = {}) {
 
 // Espécie aleatória para o Ovo Misterioso (sem lendários)
 function mysteryEggSpecies() {
-  const pool = ORDER.filter(id => { const s = SPECIES[id]; return baseForm(id) === id && !['lendario', 'mitico'].includes(s.rarity) && s.egg !== 'indef'; });
+  const pool = ORDER.filter(id => { const s = SPECIES[id]; return baseForm(id) === id && !LEGEND.includes(s.rarity) && s.egg !== 'indef'; });
   return weighted(pool.map(id => [id, { comum: 40, incomum: 30, raro: 18, epico: 12 }[SPECIES[id].rarity] || 5]));
 }
 

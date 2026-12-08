@@ -1,5 +1,5 @@
 'use strict';
-const { SPECIES, RARITY } = require('../data/species');
+const { SPECIES, RARITY, LEGEND } = require('../data/species');
 const { NATURES, STAT_KEYS, ZONES, ZONE, NPC_NAMES, NPC_CLASSES, MAX_LEVEL } = require('../data/world');
 const { calcStats, defaultMoves, xpForLevel, genderFor } = require('./stats');
 
@@ -20,7 +20,7 @@ function generateCreature(speciesId, level, { shinyRate = 512, rng = Math.random
   if (!sp) throw new Error(`Espécie desconhecida: ${speciesId}`);
   const g = genes || randomGenes(rng);
   // lendários têm ao menos 3 genes perfeitos
-  if (!genes && ['lendario', 'mitico'].includes(sp.rarity)) for (const k of [...STAT_KEYS].sort(() => rng() - 0.5).slice(0, 3)) g[k] = 31;
+  if (!genes && LEGEND.includes(sp.rarity)) for (const k of [...STAT_KEYS].sort(() => rng() - 0.5).slice(0, 3)) g[k] = 31;
   const nature = randomNature(rng);
   const stats = calcStats(speciesId, level, g, {}, nature);
   return {
@@ -48,13 +48,13 @@ const MIN_LEVEL = (() => {
       min[sp.evo.to] = Math.max(min[sp.evo.to], need, min[sp.id]);
     }
   }
-  for (const sp of Object.values(SPECIES)) if (['lendario', 'mitico'].includes(sp.rarity)) min[sp.id] = Math.max(min[sp.id], 50);
+  for (const sp of Object.values(SPECIES)) if (LEGEND.includes(sp.rarity)) min[sp.id] = Math.max(min[sp.id], 50);
   return min;
 })();
 
 // Escolhe a espécie de uma aparição numa zona (cap = nível máximo permitido pela cidade do jogador)
 function pickSpecies(zone, { legendaries = true, rng = Math.random, legendaryMult = 1, cap = MAX_LEVEL } = {}) {
-  const ok = id => SPECIES[id] && (legendaries || !['lendario', 'mitico'].includes(SPECIES[id].rarity));
+  const ok = id => SPECIES[id] && (legendaries || !LEGEND.includes(SPECIES[id].rarity));
   const fits = zone.species.filter(id => ok(id) && MIN_LEVEL[id] <= cap);
   // se nada da zona cabe no limite, usa as formas iniciais dela
   const list = fits.length ? fits : zone.species.filter(id => ok(id) && !Object.values(SPECIES).some(o => o.evo?.to === id));

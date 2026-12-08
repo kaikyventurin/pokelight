@@ -225,7 +225,7 @@ test('Códex com 50 famílias, todas com linha evolutiva', () => {
   const { REMOVED } = require('../src/data/removed');
   const { learnset } = require('../src/engine/stats');
   const list = Object.values(ALL);
-  const families = new Set(list.filter(s => !['lendario', 'mitico'].includes(s.rarity)).map(s => baseForm(s.id)));
+  const families = new Set(list.filter(s => !['lendario', 'mitico', 'ultramitico', 'celestial'].includes(s.rarity)).map(s => baseForm(s.id)));
   assert.strictEqual(families.size, 50);
   for (const b of families) assert.ok(ALL[b].evo, `${b} sem linha evolutiva`);
   assert.strictEqual(new Set(list.map(s => s.name.toLowerCase())).size, list.length, 'nomes únicos');
@@ -242,7 +242,7 @@ test('Códex com 50 famílias, todas com linha evolutiva', () => {
   // toda espécie não lendária pode ser encontrada na natureza ou obtida por evolução
   const placed = new Set(ZONES.flatMap(z => z.species));
   const evolved = new Set(list.filter(s => s.evo).map(s => s.evo.to));
-  for (const sp of list) if (!['mitico'].includes(sp.rarity) && !sp.starter) assert.ok(placed.has(sp.id) || evolved.has(sp.id), `${sp.id} inalcançável`);
+  for (const sp of list) if (!['mitico', 'ultramitico', 'celestial'].includes(sp.rarity) && !sp.starter) assert.ok(placed.has(sp.id) || evolved.has(sp.id), `${sp.id} inalcançável`);
 });
 
 test('arte vetorial própria para cada espécie e evolução', () => {

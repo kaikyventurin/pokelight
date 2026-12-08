@@ -2,7 +2,7 @@
 // Aparições de primais selvagens nos canais configurados (por tempo e por atividade).
 const Guild = require('../models/Guild');
 const Spawn = require('../models/Spawn');
-const { SPECIES, RARITY } = require('../data/species');
+const { SPECIES, RARITY, LEGEND } = require('../data/species');
 const { ZONE } = require('../data/world');
 const { TYPES } = require('../data/types');
 const { wildFor } = require('../engine/generate');
@@ -40,7 +40,7 @@ async function spawn(client, guildId, channelId, opts = {}) {
   cfg.stats.spawns++; await cfg.save().catch(() => {});
   const species = SPECIES[creature.speciesId];
   log(client, guildId, 'aparicao', 'Primal apareceu', [`**${species.name}** Nv. ${creature.level} em <#${channelId}> • ${ZONE[zone].name}`]);
-  if (creature.shiny || ['lendario', 'mitico'].includes(species.rarity)) log(client, guildId, 'raro', 'Aparição especial!', [`${creature.shiny ? `${e('brilho')} **Brilhante** ` : ''}**${species.name}** (${RARITY[species.rarity].name}) apareceu em <#${channelId}>!`]);
+  if (creature.shiny || LEGEND.includes(species.rarity)) log(client, guildId, 'raro', 'Aparição especial!', [`${creature.shiny ? `${e('brilho')} **Brilhante** ` : ''}**${species.name}** (${RARITY[species.rarity].name}) apareceu em <#${channelId}>!`]);
   return sp;
 }
 

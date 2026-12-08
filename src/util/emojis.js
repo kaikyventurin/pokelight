@@ -37,7 +37,7 @@ const ICONS = {
   banho: 'droplets', favorito: 'star', ingresso: 'ticket', som: 'volume-2', machado: 'axe', esquilo: 'squirrel', caixa_item: 'box', globo: 'globe',
   ping: 'activity', sinal: 'wifi', servidor: 'server', banco: 'database', cpu: 'cpu', velocidade: 'gauge', missao: 'list-checks',
   semana: 'calendar-days', castelo: 'castle', mercador: 'store', escada: 'chevrons-up', dia: 'calendar-check', nivel: 'trending-up', alvo: 'target',
-  r_comum: 'circle', r_incomum: 'sparkle', r_raro: 'gem', r_epico: 'sparkles', r_lendario: 'crown', r_mitico: 'wand-sparkles'
+  r_comum: 'circle', r_incomum: 'sparkle', r_raro: 'gem', r_epico: 'sparkles', r_lendario: 'crown', r_mitico: 'wand-sparkles', r_ultramitico: 'orbit', r_celestial: 'sun'
 };
 
 // ícones de itens, zonas e arenas

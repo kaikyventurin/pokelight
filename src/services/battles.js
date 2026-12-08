@@ -5,7 +5,7 @@ const Battle = require('../models/Battle');
 const Creature = require('../models/Creature');
 const Spawn = require('../models/Spawn');
 const B = require('../engine/battle');
-const { SPECIES } = require('../data/species');
+const { SPECIES, LEGEND } = require('../data/species');
 const { MOVES } = require('../data/moves');
 const { ITEMS } = require('../data/items');
 const { ZONE, ARENAS, LEAGUE, cityOf, levelCap } = require('../data/world');
@@ -385,7 +385,7 @@ async function finish(i, doc, client) {
     lines.push(`${e('capsula')} **${SPECIES[w.speciesId].name}** foi capturado${created.location === 'box' ? ' e enviado para a **caixa**' : ' e entrou na sua **equipe**'}!`);
     const g = await getConfig(doc.guildId); g.stats.captures++; await g.save();
     log(client, doc.guildId, 'captura', 'Primal capturado', [`${e('perfil')} <@${t.userId}> capturou **${SPECIES[w.speciesId].name}** Nv. ${w.level}${w.shiny ? ` ${e('brilho')} **Brilhante**` : ''}`, `${e('capsula')} ${ITEMS[st.capture.item].name} • ${ZONE[ctx.zone]?.name || '—'}`]);
-    if (w.shiny || ['lendario', 'mitico'].includes(SPECIES[w.speciesId].rarity)) log(client, doc.guildId, 'raro', 'Captura especial!', [`<@${t.userId}> capturou ${w.shiny ? 'um **brilhante** ' : ''}**${SPECIES[w.speciesId].name}**!`]);
+    if (w.shiny || LEGEND.includes(SPECIES[w.speciesId].rarity)) log(client, doc.guildId, 'raro', 'Captura especial!', [`<@${t.userId}> capturou ${w.shiny ? 'um **brilhante** ' : ''}**${SPECIES[w.speciesId].name}**!`]);
   }
 
   // aparição do canal

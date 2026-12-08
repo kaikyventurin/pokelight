@@ -2,7 +2,7 @@
 // Torre Primal (Central → Torre): andares com treinadores cada vez mais fortes. Vencer sobe um andar;
 // perder recomeça do primeiro. Novos recordes dão prêmios, e a cada 10 andares há um Guardião.
 const Trainer = require('../models/Trainer');
-const { SPECIES } = require('../data/species');
+const { SPECIES, LEGEND } = require('../data/species');
 const { ZONES, NPC_NAMES, NPC_CLASSES } = require('../data/world');
 const { ITEMS } = require('../data/items');
 const { generateCreature, pick } = require('../engine/generate');
@@ -28,7 +28,7 @@ const MIN_LEVEL = (() => {
   }
   return min;
 })();
-const POOL = Object.values(SPECIES).filter(sp => !['lendario', 'mitico'].includes(sp.rarity)).map(sp => sp.id);
+const POOL = Object.values(SPECIES).filter(sp => !LEGEND.includes(sp.rarity)).map(sp => sp.id);
 
 const isBoss = f => f % 10 === 0;
 const floorLevel = f => Math.min(120, 3 + f * 3 + (isBoss(f) ? 3 : 0));
