@@ -38,19 +38,26 @@ async function home(i, notice) {
   const cfg = await requireOn(i);
   const uid = i.user.id;
   const party = (await creatures.party(i.guildId, uid)).filter(c => !c.isEgg).map(c => creatures.refreshCare(c));
-  const status = party.map(c => {
+  let ready = 0;
+  const rows = party.slice(0, 6).map(c => {
     const left = cooldownLeft(c, cfg);
-    const why = canAct(c.care, { energy: 25, hunger: 20 }) || (c.hp <= 0 ? 'está desmaiado' : null);
-    return `${e('pata')} **${creatures.nameOf(c)}** Nv. ${c.level} — ${left ? `descansando, volta ${ts(Date.now() + left)}` : why ? why : '**pronto para partir!**'}`;
+    const why = c.hp <= 0 ? 'está desmaiado' : canAct(c.care, { energy: 25, hunger: 20 });
+    const ok = !left && !why;
+    if (ok) ready++;
+    const state = left ? `${e('relogio')} descansando, volta ${ts(Date.now() + left)}` : why ? `${e('alerta')} ${why}` : `${e('sim')} pronto para partir`;
+    return ui.item(
+      [`${e('pata')} **${creatures.nameOf(c)}** • Nv. ${c.level}`, `-# ${state} • ${e('dormir')} ${Math.round(c.care.energy)}% • ${e('comer')} ${Math.round(c.care.hunger)}%`],
+      ok ? ui.btn(`ex:cre:${uid}:${c._id}`, 'Enviar', { style: 'success', icon: 'enviar' })
+        : ui.btn(`c:view:${uid}:${c._id}`, c.hp <= 0 ? 'Curar' : 'Cuidar', { icon: c.hp <= 0 ? 'cura' : 'coracao' })
+    );
   });
   return ui.send(i, ui.view(ui.container(
-    ui.header('acampamento', 'Expedições', `${t.badges.length}/8 insígnias • recarga de ${cfg.economy.expeditionCooldown} min por primal`),
+    ui.hero('acampamento', 'Expedições', `${ready}/${party.length} primal(is) prontos • recarga de ${cfg.economy.expeditionCooldown} min`),
     notice ? ui.text(notice) : null,
-    ui.text('Envie um primal para caçar numa zona. Ele volta na hora com **moedas**, **XP**, **comidas** e às vezes **itens raros** — ou até um primal selvagem atrás dele!\n-# Gasta 25 de energia e 18 de fome. Zonas acima do nível do primal são arriscadas.'),
-    ui.text(status.join('\n') || 'Sua equipe está vazia.'),
+    ui.text(`O primal volta na hora com **moedas**, **XP**, **comidas** e às vezes **itens raros** — ou um selvagem atrás dele!\n-# ${e('info')} Gasta 25 de energia e 18 de fome. Zonas acima do nível do primal são arriscadas (ferimentos e menos prêmios).`),
     ui.sep(),
-    party.length ? ui.select(`ex:cre:${uid}`, 'Escolha o primal da expedição', creatureOptions(party)) : null,
-    ui.row(ui.btn(`c:pick:${uid}`, 'Cuidar dos primais', { icon: 'coracao' }), menuBtn(uid))
+    ...(rows.length ? rows : [ui.text('Sua equipe está vazia.')]),
+    ...ui.footer(ui.btn(`c:pick:${uid}`, 'Cuidar dos primais', { icon: 'coracao' }), ui.btn(`m:center:${uid}`, 'Centro de Cura', { icon: 'cura' }), menuBtn(uid))
   )));
 }
 
@@ -61,10 +68,17 @@ async function chooseZone(i, cid) {
   const uid = i.user.id;
   const left = cooldownLeft(c, cfg);
   return ui.send(i, ui.view(ui.container(
-    ui.header('mapa', `Para onde ${creatures.nameOf(c)} vai?`, `Nv. ${c.level} • Energia ${c.care.energy}% • Fome ${c.care.hunger}%`),
+    ui.hero('mapa', `Para onde ${creatures.nameOf(c)} vai?`, 'Escolha a zona da caçada'),
+    ui.fields([
+      ['pata', 'Primal', `${creatures.nameOf(c)} • Nv. ${c.level}`],
+      ['dormir', 'Energia', `${Math.round(c.care.energy)}%`],
+      ['comer', 'Fome', `${Math.round(c.care.hunger)}%`],
+      c.care.lastZone && ZONE[c.care.lastZone] ? ['mapa', 'Última zona', ZONE[c.care.lastZone].name] : null
+    ]),
     left ? ui.text(`${e('relogio')} **${creatures.nameOf(c)}** ainda está descansando da última aventura. Disponível ${ts(Date.now() + left)}.`) : null,
+    ui.sep(),
     ui.select(`ex:go:${uid}:${cid}`, 'Escolha a zona', zoneOptions(t, c.care.lastZone)),
-    ui.row(ui.btn(`ex:home:${uid}`, 'Trocar de primal', { icon: 'voltar' }), menuBtn(uid))
+    ...ui.footer(ui.btn(`ex:home:${uid}`, 'Trocar de primal', { icon: 'voltar' }), menuBtn(uid))
   )));
 }
 
@@ -139,7 +153,7 @@ async function go(i, cid, zoneId, client) {
     ...r.lines
   ].filter(Boolean);
   return ui.send(i, ui.view(ui.container(
-    ui.header('acampamento', `Expedição — ${zone.name}`, `${SPECIES[c.speciesId].name} voltou da caçada`),
+    ui.hero('acampamento', `Expedição — ${zone.name}`, `${creatures.nameOf(c)} voltou da caçada${injured ? ' ferido' : ''}`),
     ui.gallery('expedicao.png'),
     ...r.files.map(f => ui.gallery(f.name)),
     ui.text(lines.join('\n')),
@@ -166,7 +180,7 @@ async function fight(i, spawnId) {
 async function component(i, { action, args }, client) {
   switch (action) {
     case 'home': return home(i);
-    case 'cre': return chooseZone(i, i.values[0]);
+    case 'cre': return chooseZone(i, args[0] || i.values?.[0]);
     case 'go': return go(i, args[0], i.values?.[0] || args[1], client);
     case 'fight': return fight(i, args[0]);
   }

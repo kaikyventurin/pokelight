@@ -36,7 +36,7 @@ const ICONS = {
   etiqueta: 'tag', foguete: 'rocket', neve: 'mountain-snow', arvores: 'trees', ondas: 'waves', amanhecer: 'sunrise',
   banho: 'droplets', favorito: 'star', ingresso: 'ticket', som: 'volume-2', machado: 'axe', esquilo: 'squirrel', caixa_item: 'box', globo: 'globe',
   ping: 'activity', sinal: 'wifi', servidor: 'server', banco: 'database', cpu: 'cpu', velocidade: 'gauge', missao: 'list-checks',
-  semana: 'calendar-days', dia: 'calendar-check', nivel: 'trending-up', alvo: 'target',
+  semana: 'calendar-days', castelo: 'castle', mercador: 'store', escada: 'chevrons-up', dia: 'calendar-check', nivel: 'trending-up', alvo: 'target',
   r_comum: 'circle', r_incomum: 'sparkle', r_raro: 'gem', r_epico: 'sparkles', r_lendario: 'crown', r_mitico: 'wand-sparkles'
 };
 
@@ -70,6 +70,14 @@ const fx = text => String(text).replace(/\{([a-z_0-9]+)\}/g, (m, k) => (ICONS[k]
 // remove tokens (para textos dentro de imagens)
 const strip = text => String(text).replace(/\{([a-z_0-9]+)\}\s?/g, '').replace(/\*\*/g, '');
 
+// imagem do emoji no CDN (para miniaturas de seções Components V2)
+function emojiUrl(key) {
+  const id = ids.get(key);
+  return id ? `https://cdn.discordapp.com/emojis/${id}.png?size=128&quality=lossless` : null;
+}
+// usado pelos testes para simular emojis já sincronizados
+const setIds = map => { for (const [k, v] of Object.entries(map)) ids.set(k, v); };
+
 const typeE = t => e(`t_${t}`);
 const itemE = id => e(ITEM_ICON[id] || 'pacote');
 const zoneE = id => e(ZONE_ICON[id] || 'mapa');
@@ -97,4 +105,4 @@ async function sync(client, log = console) {
   }
 }
 
-module.exports = { ICONS, ITEM_ICON, ZONE_ICON, CAT_ICON, e, eo, fx, strip, typeE, itemE, zoneE, sync, isReady: () => ready, PREFIX };
+module.exports = { ICONS, ITEM_ICON, ZONE_ICON, CAT_ICON, e, eo, emojiUrl, setIds, fx, strip, typeE, itemE, zoneE, sync, isReady: () => ready, PREFIX };

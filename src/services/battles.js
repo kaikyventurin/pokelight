@@ -156,6 +156,7 @@ function headline(doc) {
   if (st.kind === 'pvp') return { icon: 'batalha', title: `${st.sides[0].name} vs ${st.sides[1].name}`, sub: 'Batalha PvP' };
   if (ctx.arenaId) { const a = ARENAS.find(x => x.id === ctx.arenaId); return { icon: 'arena', title: `Arena — ${a.leader}`, sub: `${a.title} • Insígnia em jogo: ${a.badge}` }; }
   if (ctx.leagueStep != null) { const l = LEAGUE[ctx.leagueStep]; return { icon: 'liga', title: `Liga — ${l.leader}`, sub: `${l.title} • Desafio ${ctx.leagueStep + 1}/5` }; }
+  if (ctx.towerFloor) return { icon: 'castelo', title: `Torre Primal — andar ${ctx.towerFloor}`, sub: st.sides[1].name };
   if (st.kind === 'npc') return { icon: 'batalha', title: `Batalha contra ${st.sides[1].name}`, sub: ZONE[ctx.zone]?.name };
   const foe = st.sides[1].team[0];
   return { icon: 'mapa', title: `${SPECIES[foe.speciesId].name} selvagem`, sub: `${ZONE[ctx.zone]?.name || 'Natureza'}${foe.shiny ? ' • Brilhante!' : ''}` };
@@ -433,10 +434,15 @@ async function finish(i, doc, client) {
     if (ctx.leagueStep != null) t.leagueProgress = 0;
     lines.push(`${e('desmaio')} Você perdeu **${fmt(lost)} moedas** na correria até o Centro de Cura. Passe no **Centro de Cura** da central para tratar sua equipe.`);
   }
+  if (ctx.towerFloor) {
+    const r = require('../modules/tower').onFinish(t, ctx.towerFloor, won);
+    lines.push(...r.lines.map(l => fx(l)));
+  }
   await t.save();
   await save(doc);
 
   const buttons = [ui.btn(`m:team:${t.userId}`, 'Equipe', { icon: 'grupo' }), ui.btn(`m:center:${t.userId}`, 'Centro de Cura', { icon: 'cura' })];
+  if (ctx.towerFloor) buttons.unshift(won ? ui.btn(`tw:fight:${t.userId}`, `Andar ${ctx.towerFloor + 1}`, { style: 'danger', icon: 'escada' }) : ui.btn(`tw:home:${t.userId}`, 'Torre', { icon: 'castelo' }));
   if (ctx.source === 'explore') buttons.unshift(ui.btn(`x:go:${t.userId}:${ctx.zone}`, 'Explorar de novo', { style: 'primary', icon: 'explorar' }));
   if (ctx.leagueStep != null && won && ctx.leagueStep < LEAGUE.length - 1) buttons.unshift(ui.btn(`a:league:${t.userId}:${ctx.leagueStep + 1}`, 'Próximo desafio', { style: 'primary', icon: 'liga' }));
   if (docs.some(c => c.pendingMoves.length)) buttons.push(ui.btn(`m:team:${t.userId}`, 'Golpes novos!', { style: 'success', icon: 'codex' }));
@@ -475,6 +481,11 @@ async function abandon(i, client) {
   doc.active = false;
   await save(doc);
   if (doc.context?.spawnId) await Spawn.updateOne({ _id: doc.context.spawnId, lockedBy: i.user.id }, { lockedBy: null, lockedUntil: null });
+  // abandonar a Torre conta como derrota
+  if (doc.context?.towerFloor) {
+    const t = await trainers.get(doc.guildId, i.user.id);
+    if (t) { require('../modules/tower').onFinish(t, doc.context.towerFloor, false); await t.save(); }
+  }
 }
 
 module.exports = { present, newId, activeBattleOf, ensureFree, startWild, startNpc, renderPayload, act, pvpMenu, pvpAct, pvpForfeit, refreshPublic, finishPvp, resume, abandon, save, playerTeam, BATTLE_ITEMS };

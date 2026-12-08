@@ -175,7 +175,7 @@ async function daycareCard(parents, { eggReady = false, compatible = null, arts 
 }
 
 // ── Vitrine da loja ──
-async function shopCard(items, { title = 'LOJA', money = 0, mode = 'buy', counts = {} } = {}) {
+async function shopCard(items, { title = 'LOJA', money = 0, mode = 'buy', counts = {}, prices = {}, tags = {} } = {}) {
   const rows = Math.max(1, Math.ceil(items.length / 2));
   const { canvas, ctx, W, H } = C.make(1000, 120 + rows * 74 + 30);
   C.background(ctx, W, H);
@@ -190,11 +190,55 @@ async function shopCard(items, { title = 'LOJA', money = 0, mode = 'buy', counts
     await C.drawIcon(ctx, ICONS[ITEM_ICON[it.id]] || 'package', x + 20, y + 20, 24, '#fff');
     C.text(ctx, it.name, x + 66, y + 28, { size: 17, weight: 900, max: 250 });
     C.text(ctx, it.desc, x + 66, y + 50, { size: 12, weight: 700, color: THEME.muted, max: 260 });
-    const right = mode === 'bag' ? `×${fmt(counts[it.id] || 0)}` : `${fmt(mode === 'sell' ? it.sell : it.price)}`;
-    C.text(ctx, right, x + 440, y + 40, { size: 18, weight: 900, align: 'right', color: THEME.gold });
+    const right = mode === 'bag' ? `×${fmt(counts[it.id] || 0)}` : `${fmt(prices[it.id] ?? (mode === 'sell' ? it.sell : it.price))}`;
+    C.text(ctx, right, x + 440, y + (tags[it.id] ? 48 : 40), { size: 18, weight: 900, align: 'right', color: THEME.gold });
+    if (tags[it.id]) C.text(ctx, tags[it.id], x + 440, y + 24, { size: 12, weight: 900, align: 'right', color: THEME.goldSoft });
   }
   C.text(ctx, `Saldo: ${fmt(money)} moedas`, W - 40, H - 22, { size: 14, weight: 900, align: 'right', color: THEME.goldSoft });
   return C.encode(canvas);
 }
 
-module.exports = { boxCard, tradeCard, leaderCard, zonesCard, daycareCard, shopCard, LEADER_LOOK };
+// ── Torre Primal ──
+async function towerCard({ floor = 1, best = 0, level = 1, size = 1, boss = false } = {}) {
+  const { canvas, ctx, W, H } = C.make(1000, 460);
+  C.background(ctx, W, H);
+  C.frame(ctx, W, H, 'TORRE PRIMAL');
+  // torre: andares empilhados, o atual destacado em dourado
+  const first = Math.max(1, floor - 3);
+  const floors = Array.from({ length: 7 }, (_, n) => first + n);
+  const baseY = 420; const fh = 44;
+  for (let n = 0; n < floors.length; n++) {
+    const f = floors[n];
+    const w = 330 - n * 22; const x = 230 - w / 2; const y = baseY - (n + 1) * fh;
+    const cur = f === floor; const done = f < floor; const rec = f === best;
+    C.roundRect(ctx, x, y + 3, w, fh - 6, 10);
+    ctx.fillStyle = cur ? THEME.purple : done ? THEME.purpleDeep : 'rgba(255,255,255,0.06)'; ctx.fill();
+    ctx.strokeStyle = cur ? THEME.gold : f % 10 === 0 ? THEME.goldDeep : 'rgba(167,139,250,0.45)'; ctx.lineWidth = cur ? 3 : 1.5; ctx.stroke();
+    C.text(ctx, `ANDAR ${f}`, x + 18, y + 29, { size: 15, weight: 900, color: cur ? '#fff' : done ? THEME.purpleSoft : THEME.dim, family: THEME.fontTitle });
+    if (f % 10 === 0) await C.drawIcon(ctx, 'crown', x + w - 40, y + 10, 22, cur ? THEME.gold : THEME.goldDeep);
+    else if (done) await C.drawIcon(ctx, 'circle-check', x + w - 38, y + 11, 20, THEME.purpleSoft);
+    if (rec && !cur) await C.drawIcon(ctx, 'star', x + w - (f % 10 === 0 ? 66 : 64), y + 11, 20, THEME.gold);
+  }
+  // topo
+  ctx.beginPath(); ctx.moveTo(230 - 80, baseY - 7 * fh); ctx.lineTo(230, baseY - 7 * fh - 40); ctx.lineTo(230 + 80, baseY - 7 * fh); ctx.closePath();
+  ctx.fillStyle = THEME.purpleDeep; ctx.fill(); ctx.strokeStyle = THEME.gold; ctx.lineWidth = 2; ctx.stroke();
+  // painel de informações
+  C.panel(ctx, 450, 92, 514, 330, { glow: true, label: boss ? 'Andar do Guardião' : 'Próximo andar' });
+  C.text(ctx, String(floor), 480, 200, { size: 92, weight: 900, color: boss ? THEME.gold : '#fff', family: THEME.fontTitle });
+  ctx.font = C.font(92, 900, THEME.fontTitle);
+  const nx = 480 + ctx.measureText(String(floor)).width + 24;
+  C.text(ctx, boss ? 'GUARDIÃO' : 'DESAFIANTE', nx, 160, { size: 18, weight: 900, color: THEME.purpleSoft, family: THEME.fontTitle });
+  C.text(ctx, `${size} primal(is) • Nv. ${level}`, nx, 192, { size: 20, weight: 900 });
+  const rows = [['trophy', 'Recorde', best ? `Andar ${best}` : 'Nenhum ainda', true], ['swords', 'Nível dos oponentes', `${level}`], ['users', 'Tamanho do time', `${size}`]];
+  for (let n = 0; n < rows.length; n++) {
+    const [icon, label, value, gold] = rows[n];
+    const y = 250 + n * 52;
+    await C.drawIcon(ctx, icon, 480, y - 18, 24, gold ? THEME.gold : THEME.purpleSoft);
+    C.text(ctx, label, 516, y, { size: 16, weight: 800, color: THEME.muted });
+    C.text(ctx, value, 940, y, { size: 18, weight: 900, align: 'right', color: gold ? THEME.goldSoft : '#fff' });
+  }
+  C.bar(ctx, 480, 396, 456, 10, best ? Math.min(1, (floor - 1) / Math.max(best, 1)) : 0, { colors: [THEME.goldDeep, THEME.gold] });
+  return C.encode(canvas);
+}
+
+module.exports = { boxCard, tradeCard, leaderCard, zonesCard, daycareCard, shopCard, towerCard, LEADER_LOOK };

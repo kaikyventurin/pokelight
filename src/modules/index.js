@@ -11,6 +11,8 @@ module.exports = [
   require('./explore'),
   require('./expedition'),
   require('./arena'),
+  require('./tower'),
+  require('./merchant'),
   require('./codex'),
   require('./shop'),
   require('./profile'),

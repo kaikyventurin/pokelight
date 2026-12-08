@@ -39,6 +39,10 @@ const TrainerSchema = new Schema({
   codexRewards: { type: [Number], default: [] },
   // progresso do treinador: XP extra (missões e conquistas), conquistas coletadas e missões
   bonusXp: { type: Number, default: 0 },
+  // Torre Primal: andar atual (próximo a enfrentar), recorde e tentativas
+  tower: { floor: { type: Number, default: 1 }, best: { type: Number, default: 0 }, runs: { type: Number, default: 0 } },
+  // Mercador Viajante: compras feitas no dia atual (por oferta)
+  merchant: { day: { type: String, default: null }, bought: { type: Map, of: Number, default: () => ({}) } },
   achievements: { type: [String], default: [] },
   missions: {
     day: { type: String, default: null }, daily: { type: [String], default: [] }, dailyBase: { type: Map, of: Number, default: () => ({}) }, dailyClaimed: { type: [String], default: [] },

@@ -7,7 +7,7 @@ RPG de criaturas para Discord: capture, cuide, treine, batalhe e troque **primai
 O jogo inteiro fica em **um comando só**: **`/jogar`** (ou **`p!jogar`**, ou **`@Primalis jogar`**).
 
 - Na primeira vez, ele abre a escolha do primal inicial.
-- Depois, abre a **central do treinador**, com um botão para cada sistema.
+- Depois, abre a **central do treinador**: avisos com ação rápida (ovo pronto, recompensas, diário), botões agrupados em Aventura, Primais e Treinador, e o menu **Mais sistemas** (Mercador, Conquistas, Códex, Ranking, PvP, Trocas, Ajuda).
 
 Também existem:
 
@@ -27,18 +27,20 @@ Também existem:
 | Aparições | (automático no canal) | Primais surgem nos canais configurados, por tempo e por atividade no chat. É possível batalhar ou lançar cápsula direto |
 | Batalhas | (botões) | Turnos com 16 elementos, estados, críticos, troca de primal, itens, captura e fuga. A imagem atualiza a cada turno |
 | Arenas e Liga | Arenas, Liga | 8 líderes em ordem, 4 Elites e o Campeão, Hall da Fama e cargo de campeão opcional |
+| Torre Primal | Torre | Andares com treinadores cada vez mais fortes. Vencer sobe um andar e perder recomeça do 1. Recordes dão XP, a cada 5 andares há prêmio extra e a cada 10 um Guardião. Ranking de recordes |
 | PvP | Desafiar | Escolha o oponente na lista. O desafio aparece no canal, com ações escolhidas em segredo e níveis normalizados (configurável) |
 | Trocas | Trocar | Escolha o treinador na lista. Mesa de troca com primais e moedas, confirmação dupla e evolução por troca |
 | Criadouro | Criadouro | Casal compatível gera ovos com genes herdados. Também abre o Ovo Misterioso |
 | Itens | Loja, Mochila | Comprar, vender e usar: cápsulas, curas, comidas, cristais de evolução, Fruto Ancestral, Essência Genética e outros |
+| Mercador Viajante | Mais sistemas | 4 ofertas novas por dia (iguais no servidor): 3 itens com desconto e 1 item raro que a loja não vende, com estoque por jogador |
 | Códex | Códex | Registro de 73 espécies, onde encontrar cada uma, linha evolutiva e recompensas por marcos |
 | Perfil | `/perfil`, Perfil, Ver treinador | Imagem com avatar desenhado pelo bot, nível de treinador e barra de XP, moedas, estatísticas, insígnias e equipe com níveis. Abas de Equipe, Conquistas e Missões. Personalização (pele, cabelo, cor, roupa, acessório, tema e título) e exclusão da conta |
 | Nível de treinador | `/perfil` | Sobe com capturas, vitórias, expedições, cuidados, evoluções, insígnias, Códex, missões e conquistas (até o nível 100) |
-| Conquistas | `/perfil` → Conquistas | 14 conquistas com até 4 níveis cada. Cada nível dá moedas e XP de treinador |
+| Conquistas | `/perfil` → Conquistas | 15 conquistas com até 4 níveis cada (inclui Alpinista, da Torre). Cada nível dá moedas e XP de treinador |
 | Missões | `/perfil` → Missões, Missões | 3 missões diárias e 1 semanal (renovam à meia-noite de Brasília e na segunda-feira), com moedas, itens e XP |
-| Diário e ranking | Diário, Ranking | Recompensa diária em sequência e rankings do servidor |
+| Diário e ranking | Diário, Ranking | Recompensa diária com trilha de 7 dias e bônus, e rankings do servidor com pódio e sua posição |
 | Ajuda | Como jogar | Guia por assunto |
-| Administração | `/painel` | Canais e zonas de aparição, tempos, chance de brilhante, logs, economia, módulos, PvP, arte própria por espécie e ferramentas (dar itens, insígnias, apagar contas) |
+| Administração | `/painel` | Canais e zonas de aparição, tempos, chance de brilhante, logs, economia, módulos (ligar e desligar cada sistema com um clique, inclusive Torre e Mercador), PvP, arte própria por espécie e ferramentas (dar itens, insígnias, apagar contas) |
 
 ## Configuração no Discord
 

@@ -42,7 +42,7 @@ function trainerSummary(t) {
 // Tela com seletor de usuário (desafiar, trocar, ver treinador)
 function userPicker(i, { icon, title, sub, info, customId, placeholder = 'Escolha um treinador' }) {
   return ui.send(i, ui.view(ui.container(
-    ui.header(icon, title, sub),
+    ui.hero(icon, title, sub),
     info ? ui.text(info) : null,
     ui.userSelect(customId, placeholder),
     ui.row(menuBtn(i.user.id))

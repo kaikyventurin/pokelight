@@ -62,7 +62,7 @@ async function home(i, notice, files = []) {
     ? (await Creature.find({ guildId: i.guildId, ownerId: uid, isEgg: false, location: { $in: ['party', 'box'] } }).sort({ location: -1, level: -1 }).limit(25))
     : [];
   return ui.send(i, ui.view(ui.container(
-    ui.header('ovo', 'Criadouro Primal', `Ovos a cada ${duration(cfg.economy.eggMinutes * 60_000)} com um casal compatível`),
+    ui.hero('ovo', 'Criadouro Primal', `Ovos a cada ${duration(cfg.economy.eggMinutes * 60_000)} com um casal compatível`),
     notice ? ui.text(notice) : null,
     ui.gallery('criadouro.png'),
     ...files.map(f => ui.gallery(f.name)),

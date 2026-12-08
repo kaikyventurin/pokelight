@@ -22,7 +22,7 @@ async function page(i, n = 0, notice) {
   const img = await scenes.boxCard(list.map(c => c.toObject()), { page: n, pages, total, title: t.boxNames?.[n] || `Caixa de ${t.name}`, arts: artMap(cfg) });
   const opts = creatureOptions(list);
   return ui.send(i, ui.view(ui.container(
-    ui.header('caixa', 'Caixa de armazenamento', `Página ${n + 1}/${pages} • ${total} primais guardados`),
+    ui.hero('caixa', 'Caixa de armazenamento', `Página ${n + 1}/${pages} • ${total} primais guardados`),
     notice ? ui.text(notice) : null,
     ui.gallery('caixa.png'),
     opts.length ? ui.select(`c:sel:${uid}:a`, 'Abrir a ficha de um primal', opts.slice(0, 25)) : ui.text(`${e('info')} Esta página está vazia. Primais capturados com a equipe cheia vêm para cá.`),
@@ -43,7 +43,7 @@ async function depositMenu(i) {
   const uid = i.user.id;
   const party = await creatures.party(i.guildId, uid);
   return ui.send(i, ui.view(ui.container(
-    ui.header('caixa', 'Guardar na caixa', 'Escolha quem sai da equipe'),
+    ui.hero('caixa', 'Guardar na caixa', 'Escolha quem sai da equipe'),
     ui.select(`bx:depok:${uid}`, 'Primais da equipe', creatureOptions(party), { max: Math.max(1, party.length - 1) }),
     ui.text('-# Você pode escolher vários. Pelo menos um primal precisa ficar na equipe.'),
     ui.row(ui.btn(`bx:page:${uid}:0`, 'Voltar', { icon: 'voltar' }))
@@ -68,7 +68,7 @@ async function withdrawMenu(i, n) {
   if (free <= 0) throw new UserError('Sua equipe já tem 6 primais. Guarde algum antes.', { icon: 'grupo' });
   const list = await creatures.box(i.guildId, uid, Number(n) || 0);
   return ui.send(i, ui.view(ui.container(
-    ui.header('grupo', 'Levar para a equipe', `${free} vaga(s) livre(s)`),
+    ui.hero('grupo', 'Levar para a equipe', `${free} vaga(s) livre(s)`),
     ui.select(`bx:wdok:${uid}:${n}`, 'Primais desta página', creatureOptions(list).slice(0, 25), { max: Math.min(free, list.length) }),
     ui.row(ui.btn(`bx:page:${uid}:${n}`, 'Voltar', { icon: 'voltar' }))
   )));

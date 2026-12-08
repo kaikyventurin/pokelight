@@ -47,7 +47,7 @@ async function list(i, mode, cat, notice) {
   const img = items.length ? await scenes.shopCard(items.map(it => it.id), { title: `${titles[mode]}  •  ${CATEGORIES[cat].name.toUpperCase()}`, money: t.money, mode, counts }) : null;
   const empty = { buy: 'Nada à venda nesta categoria.', sell: 'Você não tem itens vendáveis nesta categoria.', bag: 'Nenhum item desta categoria na mochila.' }[mode];
   return ui.send(i, ui.view(ui.container(
-    ui.header(mode === 'bag' ? 'mochila' : 'loja', { buy: 'Loja Primal', sell: 'Vender itens', bag: 'Mochila' }[mode], `${CATEGORIES[cat].name} • Saldo: ${fmt(t.money)} moedas`),
+    ui.hero(mode === 'bag' ? 'mochila' : 'loja', { buy: 'Loja Primal', sell: 'Vender itens', bag: 'Mochila' }[mode], `${CATEGORIES[cat].name} • Saldo: ${fmt(t.money)} moedas`),
     notice ? ui.text(notice) : null,
     img ? ui.gallery('loja.png') : ui.text(`${e('info')} ${empty}`),
     catSelect(uid, mode, cat),
@@ -78,7 +78,7 @@ async function itemView(i, mode, id, notice) {
     rows = [actions.length ? ui.row(...actions) : null];
   }
   return ui.send(i, ui.view(ui.container(
-    ui.header('pacote', it.name, `${CATEGORIES[cat].name} • Você tem ${fmt(have)}`),
+    ui.hero('pacote', it.name, `${CATEGORIES[cat].name} • Você tem ${fmt(have)}`),
     notice ? ui.text(notice) : null,
     ui.text([
       `${itemE(id)} ${it.desc}`,
@@ -128,7 +128,7 @@ async function useOnMenu(i, id) {
   const list = (await creatures.party(i.guildId, uid)).filter(c => !c.isEgg).map(c => creatures.refreshCare(c));
   const ok = list.filter(c => !progress.itemEffect(c, id));
   return ui.send(i, ui.view(ui.container(
-    ui.header('mochila', `Usar ${ITEMS[id].name}`, `Você tem ${trainers.itemCount(t, id)}`),
+    ui.hero('mochila', `Usar ${ITEMS[id].name}`, `Você tem ${trainers.itemCount(t, id)}`),
     ok.length ? ui.select(`sh:useok:${uid}:${id}`, 'Em qual primal da equipe?', creatureOptions(ok)) : ui.text(`${e('info')} Nenhum primal da sua equipe pode receber este item agora.`),
     ui.text('-# Para usar em primais da caixa, abra a ficha dele e use **Usar item**.'),
     ui.row(ui.btn(`sh:pick:${uid}:bag:${id}`, 'Voltar', { icon: 'voltar' }), menuBtn(uid))
@@ -143,7 +143,7 @@ async function useOn(i, id, cid, client) {
   await Promise.all([c.save(), t.save()]);
   const uid = i.user.id;
   return ui.send(i, ui.view(ui.container(
-    ui.header('mochila', `${ITEMS[id].name} usado`, creatures.nameOf(c)),
+    ui.hero('mochila', `${ITEMS[id].name} usado`, creatures.nameOf(c)),
     ui.text(r.lines.join('\n')),
     ...r.files.map(f => ui.gallery(f.name)),
     ui.row(
@@ -166,7 +166,7 @@ async function openEgg(i, client) {
   const img = await cards.messageCard('OVO MISTERIOSO', ['Algo se mexe lá dentro...', `Choca em cerca de ${Math.ceil((new Date(egg.hatchAt) - Date.now()) / 60000)} minutos`, `Foi para a ${egg.location === 'party' ? 'equipe' : 'caixa'}`], { icon: 'egg' });
   const uid = i.user.id;
   return ui.send(i, ui.view(ui.container(
-    ui.header('ovo', 'Ovo Misterioso', `Pode ser qualquer primal (${Object.keys(SPECIES).length} espécies)!`),
+    ui.hero('ovo', 'Ovo Misterioso', `Pode ser qualquer primal (${Object.keys(SPECIES).length} espécies)!`),
     ui.gallery('ovo.png'),
     ui.text(`${e('ovo')} O ovo choca ${ts(egg.hatchAt)}. Acompanhe no **Criadouro**.`),
     ui.row(ui.btn(`d:home:${uid}`, 'Criadouro', { style: 'primary', icon: 'ovo' }), ui.btn(`sh:bag:${uid}:especial`, 'Mochila', { icon: 'mochila' }), menuBtn(uid))

@@ -71,7 +71,7 @@ async function view(i, cid, { notice, files = [], cache } = {}) {
   ].filter(Boolean);
   const party = await creatures.party(i.guildId, uid);
   const body = [
-    ui.header('pata', creatures.nameOf(c), `${sp.name} • Nv. ${c.level} • ${NATURES[c.nature]?.name || ''}${c.shiny ? ' • Brilhante' : ''}`),
+    ui.hero('pata', creatures.nameOf(c), `${sp.name} • Nv. ${c.level} • ${NATURES[c.nature]?.name || ''}${c.shiny ? ' • Brilhante' : ''}`),
     notice ? ui.text(notice) : null,
     ui.gallery('ficha.png'),
     ...files.map(f => ui.gallery(f.name)),
@@ -104,7 +104,7 @@ async function more(i, cid) {
   const sp = SPECIES[c.speciesId];
   const evoTxt = sp.evo ? (sp.evo.level ? `evolui no nível **${sp.evo.level}**` : sp.evo.item ? `evolui com **${ITEMS[sp.evo.item].name}**` : 'evolui ao ser **trocado**') : 'não evolui';
   return ui.send(i, ui.view(ui.container(
-    ui.header('ajustes', `Organizar ${creatures.nameOf(c)}`, `${sp.name} • Nv. ${c.level}`),
+    ui.hero('ajustes', `Organizar ${creatures.nameOf(c)}`, `${sp.name} • Nv. ${c.level}`),
     ui.text([
       `${e('favorito')} Favorito: **${c.favorite ? 'sim' : 'não'}** — favoritos aparecem primeiro na caixa e não podem ser soltos.`,
       `${e('cadeado')} Evolução: **${c.evolutionLock ? 'bloqueada' : 'liberada'}** — esta espécie ${evoTxt}.`,
@@ -195,7 +195,7 @@ async function feedMenu(i, cid) {
   const uid = i.user.id;
   const foods = Object.values(ITEMS).filter(it => it.kind === 'comida' && trainers.itemCount(t, it.id) > 0);
   return ui.send(i, ui.view(ui.container(
-    ui.header('comer', `Alimentar ${creatures.nameOf(c)}`, `Fome ${c.care.hunger}% • Energia ${c.care.energy}% • Felicidade ${c.care.happiness}%`),
+    ui.hero('comer', `Alimentar ${creatures.nameOf(c)}`, `Fome ${c.care.hunger}% • Energia ${c.care.energy}% • Felicidade ${c.care.happiness}%`),
     foods.length
       ? ui.select(`c:use:${uid}:${c._id}`, 'Escolha a comida', foods.map(it => ({ label: `${it.name} ×${trainers.itemCount(t, it.id)}`, value: it.id, description: it.desc, icon: 'comer' })))
       : ui.text(`${e('alerta')} Você não tem comida. Compre na **Loja** ou consiga em **expedições**.`),
@@ -209,7 +209,7 @@ async function itemMenu(i, cid) {
   const uid = i.user.id;
   const usable = [...t.items.keys()].filter(id => trainers.itemCount(t, id) > 0 && progress.usableOnCreature(id) && !progress.itemEffect(c, id));
   return ui.send(i, ui.view(ui.container(
-    ui.header('mochila', `Usar item em ${creatures.nameOf(c)}`, 'Só aparecem itens que fazem efeito agora'),
+    ui.hero('mochila', `Usar item em ${creatures.nameOf(c)}`, 'Só aparecem itens que fazem efeito agora'),
     usable.length
       ? ui.select(`c:use:${uid}:${c._id}`, 'Escolha o item', usable.map(id => ({ label: `${ITEMS[id].name} ×${trainers.itemCount(t, id)}`, value: id, description: ITEMS[id].desc })))
       : ui.text(`${e('info')} Nenhum item da sua mochila tem efeito neste primal agora.`),
@@ -236,7 +236,7 @@ async function trainMenu(i, cid) {
   if (why) throw new UserError(`**${creatures.nameOf(c)}** ${why}.`, { title: 'Não dá para treinar agora', icon: 'treinar' });
   const total = Object.values(c.training?.toObject ? c.training.toObject() : c.training || {}).reduce((a, v) => a + (v || 0), 0);
   return ui.send(i, ui.view(ui.container(
-    ui.header('treinar', `Treinar ${creatures.nameOf(c)}`, 'Escolha o foco do treino'),
+    ui.hero('treinar', `Treinar ${creatures.nameOf(c)}`, 'Escolha o foco do treino'),
     ui.text([
       `O treino dá **XP** e **pontos de treino** no atributo escolhido (máx. 252 por atributo, 510 no total — atual: **${total}/510**).`,
       `Custa **20 de energia** e **12 de fome**. ${e('relogio')} Recarga: **${cfg.economy.trainCooldown} min**.`
@@ -289,7 +289,7 @@ async function movesView(i, cid, notice) {
   const uid = i.user.id; const id = String(c._id);
   await c.save();
   return ui.send(i, ui.view(ui.container(
-    ui.header('codex', `Golpes de ${creatures.nameOf(c)}`, `${c.moves.length}/4 golpes conhecidos`),
+    ui.hero('codex', `Golpes de ${creatures.nameOf(c)}`, `${c.moves.length}/4 golpes conhecidos`),
     notice ? ui.text(notice) : null,
     ui.text(c.moves.map(m => moveLine(m.id, m.pp)).join('\n') || 'Nenhum golpe.'),
     c.pendingMoves.length ? ui.text(`### ${e('brilhinho')} Para aprender\n${c.pendingMoves.map(mid => moveLine(mid)).join('\n')}`) : null,
@@ -310,7 +310,7 @@ async function learnPick(i, cid, moveId) {
     return movesView(i, cid, `${e('sim')} **${creatures.nameOf(c)}** aprendeu **${MOVES[moveId].name}**!`);
   }
   return ui.send(i, ui.view(ui.container(
-    ui.header('codex', `Aprender ${MOVES[moveId].name}`, 'Escolha qual golpe será esquecido'),
+    ui.hero('codex', `Aprender ${MOVES[moveId].name}`, 'Escolha qual golpe será esquecido'),
     ui.text(moveLine(moveId)),
     ui.select(`c:repl:${uid}:${c._id}:${moveId}`, 'Esquecer qual golpe?', [
       ...c.moves.map((m, idx) => ({ label: `Esquecer ${MOVES[m.id].name}`, value: String(idx), description: `${TYPES[MOVES[m.id].type].name} • ${MOVES[m.id].power ? `Poder ${MOVES[m.id].power}` : 'Status'}`, icon: `t_${MOVES[m.id].type}` })),
@@ -343,7 +343,7 @@ async function recallMenu(i, cid) {
   const known = new Set([...c.moves.map(m => m.id), ...c.pendingMoves]);
   const opts = learnset(c.speciesId).filter(([lvl, id]) => lvl <= c.level && !known.has(id)).map(([lvl, id]) => ({ label: MOVES[id].name, value: id, description: `Nv. ${lvl} • ${TYPES[MOVES[id].type].name} • ${MOVES[id].power ? `Poder ${MOVES[id].power}` : 'Status'}`, icon: `t_${MOVES[id].type}` }));
   return ui.send(i, ui.view(ui.container(
-    ui.header('pergaminho', 'Relembrar golpes', `Custo: ${fmt(RECALL_COST)} moedas por golpe • Saldo: ${fmt(t.money)}`),
+    ui.hero('pergaminho', 'Relembrar golpes', `Custo: ${fmt(RECALL_COST)} moedas por golpe • Saldo: ${fmt(t.money)}`),
     opts.length ? ui.select(`c:recok:${uid}:${c._id}`, 'Escolha o golpe para relembrar', opts.slice(-25)) : ui.text(`${e('info')} Não há golpes antigos para relembrar.`),
     ui.row(ui.btn(`c:moves:${uid}:${c._id}`, 'Voltar', { icon: 'voltar' }))
   )));
@@ -410,7 +410,7 @@ async function releaseAsk(i, cid) {
   if (c.favorite) throw new UserError('Primais favoritos não podem ser soltos. Desfavorite antes.', { icon: 'favorito' });
   const uid = i.user.id;
   return ui.send(i, ui.view(ui.container(
-    ui.header('alerta', `Soltar ${creatures.nameOf(c)}?`, 'Esta ação não pode ser desfeita'),
+    ui.hero('alerta', `Soltar ${creatures.nameOf(c)}?`, 'Esta ação não pode ser desfeita'),
     ui.text(`**${creatures.nameOf(c)}** (${SPECIES[c.speciesId].name} Nv. ${c.level}) voltará para a natureza para sempre. Você recebe **${fmt(c.level * 20)} moedas** de ajuda de custo.`),
     ui.row(ui.btn(`c:relok:${uid}:${c._id}`, 'Sim, soltar', { style: 'danger', icon: 'lixo' }), ui.btn(`c:view:${uid}:${c._id}`, 'Cancelar', { icon: 'voltar' }))
   )));
@@ -433,7 +433,7 @@ async function release(i, cid) {
   await creatures.normalizeSlots(i.guildId, i.user.id);
   const uid = i.user.id;
   return ui.send(i, ui.view(ui.container(
-    ui.header('broto', `Até logo, ${name}!`, 'Ele voltou para a natureza'),
+    ui.hero('broto', `Até logo, ${name}!`, 'Ele voltou para a natureza'),
     ui.text(`${e('moedas')} Você recebeu **${fmt(c.level * 20)} moedas**.`),
     ui.row(ui.btn(`m:team:${uid}`, 'Equipe', { icon: 'grupo' }), ui.btn(`bx:page:${uid}:0`, 'Caixa', { icon: 'caixa' }), menuBtn(uid))
   )));
@@ -446,7 +446,7 @@ async function pick(i) {
   const party = await creatures.party(i.guildId, uid);
   const list = party.filter(c => !c.isEgg).map(c => creatures.refreshCare(c));
   return ui.send(i, ui.view(ui.container(
-    ui.header('coracao', 'Cuidar dos primais', 'Escolha quem vai receber atenção'),
+    ui.hero('coracao', 'Cuidar dos primais', 'Escolha quem vai receber atenção'),
     ui.text(`Primais bem cuidados ficam **mais fortes**: rendem mais XP, treinam melhor e podem até aguentar um golpe fatal por você.\n-# Fome e felicidade caem com o tempo. Durma para recuperar energia.`),
     list.length ? ui.select(`c:sel:${uid}`, 'Escolha um primal da equipe', creatureOptions(list)) : ui.text('Sua equipe está vazia.'),
     ui.row(ui.btn(`bx:page:${uid}:0`, 'Escolher da caixa', { icon: 'caixa' }), menuBtn(uid))

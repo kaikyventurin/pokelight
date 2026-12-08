@@ -58,7 +58,7 @@ async function challenge(i, client) {
   if (!teamA.length || !teamB.length) throw new UserError('Os dois treinadores precisam ter primais na equipe.', { icon: 'grupo' });
   const rules = cfg.battle.pvpNormalize ? `Todos os primais lutam no **nível ${cfg.battle.pvpLevel}** com PV cheio` : 'Primais lutam no nível atual, com PV cheio';
   const payload = ui.view(ui.container(
-    ui.header('batalha', 'Desafio de batalha!', `${ta.name} vs ${tb.name}`),
+    ui.hero('batalha', 'Desafio de batalha!', `${ta.name} vs ${tb.name}`),
     ui.text(`<@${target.id}>, **${ta.name}** te desafiou para uma batalha de primais!`),
     ui.text([
       `${e('grupo')} **${ta.name}**: ${teamLine(teamA)}`,
@@ -96,7 +96,7 @@ async function accept(i, challengerId, client) {
 }
 
 async function closed(i, title, text) {
-  return ui.send(i, ui.view(ui.container(ui.header('bandeira', title), ui.text(text))));
+  return ui.send(i, ui.view(ui.container(ui.hero('bandeira', title), ui.text(text))));
 }
 
 

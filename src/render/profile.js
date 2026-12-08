@@ -215,4 +215,20 @@ async function pingCard({ gateway, api, db, uptime, memory, guilds }) {
   return C.encode(canvas);
 }
 
-module.exports = { profileCard, achievementsCard, missionsCard, pingCard, levelBadge };
+// Miniatura do treinador (cabeçalho da central)
+async function avatarThumb(t, lv) {
+  const { canvas, ctx, W, H } = C.make(256, 256);
+  const theme = themeOf(t);
+  C.roundRect(ctx, 0, 0, W, H, 40); ctx.save(); ctx.clip();
+  C.background(ctx, W, H, theme.colors);
+  const rg = ctx.createRadialGradient(128, 120, 10, 128, 120, 130);
+  rg.addColorStop(0, 'rgba(196,181,253,0.45)'); rg.addColorStop(1, 'rgba(196,181,253,0)');
+  ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+  drawTrainer(ctx, 128, 150, 0.95, t.look || {});
+  ctx.restore();
+  C.roundRect(ctx, 3, 3, W - 6, H - 6, 38); ctx.strokeStyle = THEME.gold; ctx.lineWidth = 5; ctx.stroke();
+  if (lv) levelBadge(ctx, 52, 52, 34, lv.level);
+  return C.encode(canvas);
+}
+
+module.exports = { profileCard, achievementsCard, missionsCard, pingCard, levelBadge, avatarThumb };

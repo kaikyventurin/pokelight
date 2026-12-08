@@ -43,7 +43,7 @@ async function home(i, page = 0, notice) {
   });
   const claimable = MILESTONES.filter(m => t.codex.caught.length >= m.at && !t.codexRewards.includes(m.at));
   return ui.send(i, ui.view(ui.container(
-    ui.header('codex', 'Códex Primal', `${t.codex.caught.length} capturados • ${t.codex.seen.length} vistos • ${ORDER.length} espécies`),
+    ui.hero('codex', 'Códex Primal', `${t.codex.caught.length} capturados • ${t.codex.seen.length} vistos • ${ORDER.length} espécies`),
     notice ? ui.text(notice) : null,
     ui.text(lines.join('\n')),
     ui.sep(),
@@ -72,7 +72,7 @@ async function viewPayload(i, id, { ephemeral = false } = {}) {
   const evo = chain(sp.id).map(x => (t.codex.seen.includes(x) ? SPECIES[x].name : '???')).join(' → ');
   const page = Math.floor(ORDER.indexOf(sp.id) / PER_PAGE);
   return ui.view(ui.container(
-    ui.header('codex', seen ? sp.name : 'Espécie desconhecida', `#${String(sp.num).padStart(3, '0')}${seen ? ` • ${RARITY[sp.rarity].name}` : ''}`),
+    ui.hero('codex', seen ? sp.name : 'Espécie desconhecida', `#${String(sp.num).padStart(3, '0')}${seen ? ` • ${RARITY[sp.rarity].name}` : ''}`),
     ui.gallery('codex.png'),
     seen ? ui.text([
       `${sp.types.map(x => `${typeE(x)} ${TYPES[x].name}`).join('  ')}  •  ${e(`r_${sp.rarity}`)} ${RARITY[sp.rarity].name}`,
@@ -102,7 +102,7 @@ async function rewards(i, claim = false) {
     return `${e(done ? 'sim' : ready ? 'premio' : 'cadeado')} **${m.at} espécies** — ${fmt(m.money)} moedas, ${m.items.map(([id, q]) => `${q}× ${ITEMS[id].name}`).join(', ')}${done ? ' • coletada' : ready ? ' • **pronta!**' : ''}`;
   });
   return ui.send(i, ui.view(ui.container(
-    ui.header('premio', 'Recompensas do Códex', `${n} espécies capturadas`),
+    ui.hero('premio', 'Recompensas do Códex', `${n} espécies capturadas`),
     notice ? ui.text(notice) : null,
     ui.text(lines.join('\n')),
     ui.row(ui.btn(`cx:claim:${uid}`, 'Coletar', { style: 'success', icon: 'diario', disabled: !MILESTONES.some(m => n >= m.at && !t.codexRewards.includes(m.at)) }), ui.btn(`cx:home:${uid}:0`, 'Códex', { icon: 'codex' }), menuBtn(uid))

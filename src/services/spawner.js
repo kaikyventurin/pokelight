@@ -67,7 +67,7 @@ async function spawnPayload(sp, cfg) {
       ui.btn(`s:info:0:${sp._id}`, 'Códex', { icon: 'codex' })
     )]
     : [];
-  const body = [ui.header(icon, title, ZONE[sp.zone]?.name), ui.gallery('aparicao.png'), ui.text(lines.join('\n')), ...buttons];
+  const body = [ui.hero(icon, title, ZONE[sp.zone]?.name), ui.gallery('aparicao.png'), ui.text(lines.join('\n')), ...buttons];
   return ui.view(ui.container(body), { files: [ui.file(img, 'aparicao.png')] });
 }
 

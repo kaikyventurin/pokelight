@@ -13,6 +13,8 @@ const trainers = require('../services/trainers');
 const creatures = require('../services/creatures');
 const battles = require('../services/battles');
 const { menuBtn, creatureOptions, line, trainerSummary } = require('./common');
+const journey = require('../services/journey');
+const pfImg = require('../render/profile');
 
 async function home(i) {
   const t = await trainers.requireTrainer(i);
@@ -20,47 +22,85 @@ async function home(i) {
   const active = await battles.activeBattleOf(i.guildId, uid);
   const party = await creatures.party(i.guildId, uid);
   const lead = party.find(c => !c.isEgg);
+  const lv = journey.level(t);
+  const avatar = await pfImg.avatarThumb(t.toObject(), lv);
+
+  // avisos com ação ao lado (no máximo 2, por prioridade)
+  const alerts = [];
+  if (active) alerts.push(ui.item([`${e('alerta')} **Batalha em andamento**`, '-# Volte para ela ou abandone pelo menu **Mais sistemas**.'], ui.btn(`m:resume:${uid}`, 'Retomar', { style: 'primary', icon: 'batalha' })));
+  const egg = party.find(c => c.isEgg && new Date(c.hatchAt) <= new Date());
+  if (egg) alerts.push(ui.item([`${e('ovo')} **Um ovo está pronto para chocar!**`, '-# Ele nasce no Criadouro.'], ui.btn(`d:home:${uid}:a`, 'Chocar', { style: 'success', icon: 'ovo' })));
+  const ms = journey.missions(t);
+  const ach = journey.achievementTotals(t);
+  if (ms.claimable || ach.claimable) alerts.push(ui.item([`${e('diario')} **Recompensas para coletar**`, `-# ${[ms.claimable ? `${ms.claimable} missão(ões)` : null, ach.claimable ? `${ach.claimable} conquista(s)` : null].filter(Boolean).join(' e ')}`], ui.btn(`pf:tab:${uid}:${uid}:${ms.claimable ? 'missoes' : 'conquistas'}:a`, 'Coletar', { style: 'success', icon: 'diario' })));
+  const dailyReady = !t.daily.last || Date.now() - new Date(t.daily.last).getTime() >= 86_400_000;
+  if (dailyReady) alerts.push(ui.item([`${e('diario')} **Recompensa diária disponível**`, `-# Sequência atual: ${t.daily.streak || 0} dia(s)`], ui.btn(`m:daily:${uid}:a`, 'Coletar', { style: 'success', icon: 'diario' })));
+
+  const more = [
+    { label: 'Mercador Viajante', value: 'mc:home:{u}', icon: 'loja', description: 'Ofertas do dia com desconto e itens raros' },
+    { label: 'Conquistas', value: 'pf:tab:{u}:{u}:conquistas', icon: 'premio', description: `${ach.done}/${ach.total} níveis conquistados` },
+    { label: 'Códex', value: 'cx:home:{u}:0', icon: 'codex', description: `${t.codex.caught.length} espécies registradas` },
+    { label: 'Ranking', value: 'm:rank:{u}:captures', icon: 'trofeu', description: 'Os melhores treinadores do servidor' },
+    { label: 'Desafiar um treinador', value: 'pvp:new:{u}', icon: 'batalha', description: 'Batalha PvP com ações secretas' },
+    { label: 'Trocar com alguém', value: 'tr:new:{u}', icon: 'troca', description: 'Primais e moedas, com confirmação dupla' },
+    { label: 'Ver treinador', value: 'pf:who:{u}', icon: 'busca', description: 'O perfil de outra pessoa' },
+    { label: 'Como jogar', value: 'h:home:{u}', icon: 'ajuda', description: 'Guia por assunto' },
+    active ? { label: 'Abandonar batalha', value: 'm:abandon:{u}', icon: 'bandeira', description: 'Encerra a batalha em andamento' } : null
+  ].filter(Boolean).map(o => ({ ...o, value: o.value.replaceAll('{u}', uid) }));
+
   const body = [
-    ui.header('home', `Central do treinador — ${t.name}`, 'Tudo o que você pode fazer em Primalis'),
-    ui.text(trainerSummary(t)),
-    lead ? ui.text(`${e('pata')} Parceiro: ${line(lead)}`) : null,
-    active ? ui.text(`${e('alerta')} Você tem uma **batalha em andamento**.`) : null,
+    ui.hero('home', 'Central do treinador', `${t.name} • Nível ${lv.level} de treinador`, {
+      thumb: 'attachment://avatar.png',
+      lines: [
+        ui.fields([
+          ['moedas', 'Moedas', fmt(t.money)],
+          ['insignia', 'Insígnias', `${t.badges.length}/8${t.leagueWins ? `  •  ${e('coroa')} Campeão ${t.leagueWins}×` : ''}`],
+          ['codex', 'Códex', `${t.codex.caught.length}/${Object.keys(SPECIES).length} espécies`]
+        ]),
+        lead ? `${e('pata')} Parceiro: ${line(lead)}` : null
+      ]
+    }),
+    alerts.length ? ui.sep() : null,
+    ...alerts.slice(0, 2),
     ui.sep(),
-    ui.text(`### ${e('pata')} Primais`),
-    ui.row(
-      ui.btn(`m:team:${uid}`, 'Equipe', { icon: 'grupo' }),
-      ui.btn(`bx:page:${uid}:0`, 'Caixa', { icon: 'caixa' }),
-      ui.btn(`c:pick:${uid}`, 'Cuidar', { icon: 'coracao' }),
-      ui.btn(`d:home:${uid}`, 'Criadouro', { icon: 'ovo' }),
-      ui.btn(`m:center:${uid}`, 'Centro de Cura', { icon: 'cura' })
-    ),
-    ui.text(`### ${e('mapa')} Aventura`),
+    ui.title('mapa', 'Aventura'),
     ui.row(
       ui.btn(`x:home:${uid}`, 'Explorar', { style: 'primary', icon: 'explorar' }),
       ui.btn(`ex:home:${uid}`, 'Expedição', { style: 'primary', icon: 'acampamento' }),
       ui.btn(`a:home:${uid}`, 'Arenas', { icon: 'arena' }),
       ui.btn(`a:leaguehome:${uid}`, 'Liga', { icon: 'liga' }),
-      ui.btn(`cx:home:${uid}:0`, 'Códex', { icon: 'codex' })
+      ui.btn(`tw:home:${uid}`, 'Torre', { icon: 'castelo' })
     ),
-    ui.text(`### ${e('mochila')} Itens e conta`),
+    ui.title('pata', 'Primais'),
     ui.row(
-      ui.btn(`sh:bag:${uid}:capsula`, 'Mochila', { icon: 'mochila' }),
-      ui.btn(`sh:shop:${uid}:capsula`, 'Loja', { icon: 'loja' }),
-      ui.btn(`m:daily:${uid}`, 'Diário', { style: 'success', icon: 'diario' }),
+      ui.btn(`m:team:${uid}`, 'Equipe', { icon: 'grupo' }),
+      ui.btn(`c:pick:${uid}`, 'Cuidar', { icon: 'coracao' }),
+      ui.btn(`bx:page:${uid}:0`, 'Caixa', { icon: 'caixa' }),
+      ui.btn(`d:home:${uid}`, 'Criadouro', { icon: 'ovo' }),
+      ui.btn(`m:center:${uid}`, 'Centro de Cura', { icon: 'cura' })
+    ),
+    ui.title('perfil', 'Treinador'),
+    ui.row(
       ui.btn(`pf:view:${uid}:${uid}`, 'Perfil', { icon: 'perfil' }),
-      ui.btn(`m:rank:${uid}:captures`, 'Ranking', { icon: 'trofeu' })
-    ),
-    ui.text(`### ${e('grupo')} Social e missões`),
-    ui.row(
-      ui.btn(`pvp:new:${uid}`, 'Desafiar', { style: 'danger', icon: 'batalha' }),
-      ui.btn(`tr:new:${uid}`, 'Trocar', { icon: 'troca' }),
-      ui.btn(`pf:who:${uid}`, 'Ver treinador', { icon: 'busca' }),
       ui.btn(`pf:tab:${uid}:${uid}:missoes`, 'Missões', { style: 'success', icon: 'missao' }),
-      ui.btn(`h:home:${uid}`, 'Como jogar', { icon: 'ajuda' })
+      ui.btn(`m:daily:${uid}`, 'Diário', { icon: 'diario' }),
+      ui.btn(`sh:bag:${uid}:capsula`, 'Mochila', { icon: 'mochila' }),
+      ui.btn(`sh:shop:${uid}:capsula`, 'Loja', { icon: 'loja' })
     ),
-    active ? ui.row(ui.btn(`m:resume:${uid}`, 'Retomar batalha', { style: 'primary', icon: 'batalha' }), ui.btn(`m:abandon:${uid}`, 'Abandonar batalha', { style: 'danger', icon: 'bandeira' })) : null
+    ui.gap(),
+    ui.select(`m:go:${uid}`, 'Mais sistemas...', more)
   ];
-  return ui.send(i, ui.view(ui.container(body)));
+  return ui.send(i, ui.view(ui.container(body), { files: [ui.file(avatar, 'avatar.png')] }));
+}
+
+// Atalho do menu "Mais sistemas": repassa para o módulo do botão escolhido
+async function go(i, client) {
+  const target = String(i.values?.[0] || '');
+  const [ns, action, uid, ...args] = target.split(':');
+  const mod = require('../router').byNs.get(ns);
+  if (!mod || uid !== i.user.id) throw new UserError('Opção inválida.');
+  i.values = [];
+  return mod.component(i, { action, uid, args }, client);
 }
 
 async function team(i) {
@@ -70,14 +110,28 @@ async function team(i) {
   await Promise.all(party.map(c => c.save()));
   const img = await cards.teamCard(party.map(c => c.toObject()), { trainerName: t.name, arts: artMap(cfg) });
   const uid = i.user.id;
+  const alive = party.filter(c => !c.isEgg);
+  const fainted = alive.filter(c => c.hp <= 0).length;
+  const rows = party.map((c, idx) => {
+    if (c.isEgg) return ui.item([`\`${idx + 1}\` ${line(c)}`, '-# Leve o ovo com você: ele choca sozinho no tempo certo.'], ui.btn(`d:home:${uid}`, 'Criadouro', { icon: 'ovo' }));
+    const st = creatures.statsOf(c);
+    const care = c.care || {};
+    const notes = [
+      `PV ${ui.meter(c.hp / st.hp, 8)}`,
+      `${e('comer')} ${Math.round(care.hunger ?? 0)}%`,
+      `${e('dormir')} ${Math.round(care.energy ?? 0)}%`,
+      `${e('coracao')} ${Math.round(care.happiness ?? 0)}%`,
+      c.pendingMoves?.length ? `${e('codex')} golpe novo` : null
+    ].filter(Boolean).join(' • ');
+    return ui.item([`\`${idx + 1}\` ${line(c)}`, `-# ${notes}`], ui.btn(`c:view:${uid}:${c._id}`, idx === 0 ? 'Líder' : 'Ficha', { style: idx === 0 ? 'primary' : 'secondary', icon: idx === 0 ? 'coroa' : 'olho' }));
+  });
   return ui.send(i, ui.view(ui.container(
-    ui.header('grupo', 'Sua equipe', `${party.length}/6 primais`),
+    ui.hero('grupo', 'Sua equipe', `${party.length}/6 primais${fainted ? ` • ${fainted} desmaiado(s)` : ''}`),
     ui.gallery('equipe.png'),
-    ui.text(party.map((c, idx) => `\`${idx + 1}\` ${line(c)}${c.pendingMoves?.length ? ` ${e('codex')}` : ''}`).join('\n') || 'Sua equipe está vazia.'),
     ui.sep(),
-    party.length ? ui.select(`c:sel:${uid}`, 'Ver ficha de um primal', creatureOptions(party.filter(c => !c.isEgg))) : null,
-    party.length > 1 ? ui.select(`m:lead:${uid}`, 'Definir o primal líder (primeiro a lutar)', creatureOptions(party.filter(c => !c.isEgg))) : null,
-    ui.row(ui.btn(`m:center:${uid}`, 'Curar equipe', { style: 'success', icon: 'cura' }), ui.btn(`bx:page:${uid}:0`, 'Caixa', { icon: 'caixa' }), menuBtn(uid))
+    ...(rows.length ? rows : [ui.text('Sua equipe está vazia. Capture primais explorando o mundo.')]),
+    alive.length > 1 ? ui.select(`m:lead:${uid}`, 'Escolher o líder (primeiro a lutar)', creatureOptions(alive)) : null,
+    ...ui.footer(ui.btn(`m:center:${uid}`, 'Curar equipe', { style: fainted ? 'success' : 'secondary', icon: 'cura' }), ui.btn(`c:pick:${uid}`, 'Cuidar', { icon: 'coracao' }), ui.btn(`bx:page:${uid}:0`, 'Caixa', { icon: 'caixa' }), menuBtn(uid))
   ), { files: [ui.file(img, 'equipe.png')] }));
 }
 
@@ -104,12 +158,17 @@ async function center(i) {
     await c.save();
   }
   const uid = i.user.id;
+  const alive = party.filter(c => !c.isEgg);
   return ui.send(i, ui.view(ui.container(
-    ui.header('cura', 'Centro de Cura', 'Atendimento gratuito para todos os treinadores'),
-    ui.text(healed ? `${e('sim')} Seus primais foram tratados! **${healed}** recuperaram PV, PP e tiveram os estados curados.\n-# Fome, energia e doenças são tratadas com cuidados — use **Cuidar** e o **Remédio Herbal**.` : `${e('sim')} Todos os seus primais já estavam em perfeito estado!`),
-    ui.text(party.filter(c => !c.isEgg).map(line).join('\n')),
+    ui.hero('cura', 'Centro de Cura', 'Atendimento gratuito para todos os treinadores', {
+      lines: [healed ? `${e('sim')} **${healed}** primal(is) recuperaram PV, PP e tiveram os estados curados.` : `${e('sim')} Todos os seus primais já estavam em perfeito estado!`]
+    }),
     ui.sep(),
-    ui.row(ui.btn(`m:team:${uid}`, 'Equipe', { icon: 'grupo' }), ui.btn(`x:home:${uid}`, 'Explorar', { style: 'primary', icon: 'explorar' }), menuBtn(uid))
+    ui.title('grupo', 'Equipe tratada', `${alive.length} primal(is) prontos para a próxima aventura`),
+    ui.text(alive.map(line).join('\n') || 'Nenhum primal na equipe.'),
+    ui.gap(),
+    ui.text(`-# ${e('info')} Fome, energia e doenças não são tratadas aqui: use **Cuidar** e o **Remédio Herbal**.`),
+    ...ui.footer(ui.btn(`x:home:${uid}`, 'Explorar', { style: 'primary', icon: 'explorar' }), ui.btn(`c:pick:${uid}`, 'Cuidar', { icon: 'coracao' }), ui.btn(`m:team:${uid}`, 'Equipe', { icon: 'grupo' }), menuBtn(uid))
   )));
 }
 
@@ -122,9 +181,12 @@ async function daily(i) {
   const uid = i.user.id;
   if (now - last < DAY) {
     return ui.send(i, ui.view(ui.container(
-      ui.header('diario', 'Recompensa diária', `Sequência atual: ${t.daily.streak} dia(s)`),
-      ui.text(`${e('relogio')} Você já coletou hoje. Volte ${ts(last + DAY)}.`),
-      ui.row(menuBtn(uid))
+      ui.hero('diario', 'Recompensa diária', `Sequência atual: ${t.daily.streak} dia(s)`, {
+        lines: [`${e('relogio')} Você já coletou hoje. A próxima fica pronta ${ts(last + DAY)}.`]
+      }),
+      ui.sep(),
+      streakTrack(Math.min(t.daily.streak, 7), false),
+      ...ui.footer(ui.btn(`pf:tab:${uid}:${uid}:missoes`, 'Missões', { style: 'primary', icon: 'missao' }), menuBtn(uid))
     )));
   }
   t.daily.streak = now - last < DAY * 2 ? t.daily.streak + 1 : 1;
@@ -139,12 +201,30 @@ async function daily(i) {
   for (const [id, q] of items) trainers.addItem(t, id, q);
   await t.save();
   const { ITEMS } = require('../data/items');
+  const { itemE } = require('../util/emojis');
   return ui.send(i, ui.view(ui.container(
-    ui.header('diario', 'Recompensa diária coletada!', `Sequência: ${t.daily.streak} dia(s) seguidos`),
-    ui.text(`${e('moedas')} **+${fmt(money)} moedas**\n${items.map(([id, q]) => `${e('pacote')} ${q}× ${ITEMS[id].name}`).join('\n')}`),
-    ui.text(`-# Mantenha a sequência por 7 dias para recompensas maiores. Próxima coleta ${ts(now + DAY)}.`),
-    ui.row(menuBtn(uid))
+    ui.hero('diario', 'Recompensa diária coletada!', `Sequência: ${t.daily.streak} dia(s) seguidos`, {
+      lines: [`-# Próxima coleta ${ts(now + DAY)}.`]
+    }),
+    ui.sep(),
+    ui.title('premio', 'Você recebeu'),
+    ui.text([`${e('moedas')} **+${fmt(money)} moedas**`, ...items.map(([id, q]) => `${itemE(id)} **${q}×** ${ITEMS[id].name}`)].join('\n')),
+    ui.gap(),
+    streakTrack(streak, true),
+    ...ui.footer(ui.btn(`pf:tab:${uid}:${uid}:missoes`, 'Missões', { style: 'primary', icon: 'missao' }), ui.btn(`sh:bag:${uid}:capsula`, 'Mochila', { icon: 'mochila' }), menuBtn(uid))
   )));
+}
+
+// trilha de 7 dias da sequência diária
+const STREAK_BONUS = { 3: 'Super Cápsulas', 5: 'Ensopado', 7: 'Ultra Cápsulas e Doce Estelar' };
+function streakTrack(streak, collected) {
+  const days = Array.from({ length: 7 }, (_, n) => (n < streak ? e('sim') : n === streak && !collected ? e('relogio') : e('menos'))).join(' ');
+  const next = Object.keys(STREAK_BONUS).map(Number).find(d => d > streak);
+  return ui.text([
+    `### ${e('dia')} Sequência da semana`,
+    `${days}  **${streak}/7**`,
+    next ? `-# No dia ${next} da sequência: bônus de ${STREAK_BONUS[next]}. Perder um dia zera a sequência.` : '-# Sequência máxima! Mantenha para seguir ganhando o prêmio completo.'
+  ].join('\n'));
 }
 
 const RANKS = {
@@ -167,18 +247,24 @@ async function ranking(i, type = 'captures') {
   }
   const medals = ['coroa', 'trofeu', 'insignia'];
   const uid = i.user.id;
+  const fmtRow = (t, n) => `${n < 3 ? e(medals[n]) : `\`${String(n + 1).padStart(2, ' ')}.\``} ${t.userId === uid ? '**Você**' : `<@${t.userId}>`} — ${r.value(t)}`;
+  const mine = list.findIndex(t => t.userId === uid);
   return ui.send(i, ui.view(ui.container(
-    ui.header('trofeu', `Ranking — ${r.label}`, i.guild?.name),
-    ui.text(list.map((t, n) => `${n < 3 ? e(medals[n]) : `\`${n + 1}.\``} <@${t.userId}> — ${r.value(t)}`).join('\n') || 'Ninguém no ranking ainda.'),
+    ui.hero(r.icon, `Ranking — ${r.label}`, i.guild?.name || 'Este servidor'),
     ui.sep(),
+    list.length ? ui.text(`### ${e('coroa')} Pódio\n${list.slice(0, 3).map(fmtRow).join('\n')}`) : ui.text('Ninguém no ranking ainda.'),
+    list.length > 3 ? ui.text(list.slice(3).map((t, n) => fmtRow(t, n + 3)).join('\n')) : null,
+    ui.text(`-# ${mine >= 0 ? `${e('alvo')} Você está em **${mine + 1}º** lugar nesta categoria.` : `${e('alvo')} Você ainda não está no top 10 desta categoria.`}`),
+    ui.gap(),
     ui.select(`m:rank:${uid}`, 'Trocar categoria', Object.entries(RANKS).map(([k, v]) => ({ label: v.label, value: k, icon: v.icon, default: k === type }))),
-    ui.row(menuBtn(uid))
+    ...ui.footer(ui.btn(`tw:rank:${uid}`, 'Recordes da Torre', { icon: 'castelo' }), menuBtn(uid))
   )));
 }
 
 async function component(i, { action, args }, client) {
   switch (action) {
     case 'home': return home(i);
+    case 'go': return go(i, client);
     case 'team': return team(i);
     case 'lead': return setLead(i);
     case 'center': return center(i);

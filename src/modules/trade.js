@@ -46,7 +46,7 @@ async function payload(guildId, tr, notice) {
   const id = String(tr._id);
   const done = tr.status !== 'open';
   return ui.view(ui.container(
-    ui.header('troca', done ? (tr.status === 'done' ? 'Troca concluída!' : 'Troca cancelada') : 'Troca de primais', `${ta?.name || '?'} e ${tb?.name || '?'}`),
+    ui.hero('troca', done ? (tr.status === 'done' ? 'Troca concluída!' : 'Troca cancelada') : 'Troca de primais', `${ta?.name || '?'} e ${tb?.name || '?'}`),
     notice ? ui.text(notice) : null,
     ui.gallery('troca.png'),
     ui.text([offer(ta, ca, tr.a), offer(tb, cb, tr.b), ...evoNote].join('\n')),
@@ -90,7 +90,7 @@ async function start(i, client) {
   if (!tb) throw new UserError('Esse usuário ainda não começou a jornada em Primalis.', { icon: 'broto' });
   const tr = await Trade.create({ guildId: i.guildId, channelId: i.channelId, a: { userId: i.user.id }, b: { userId: target.id }, status: 'pending' });
   const p = ui.view(ui.container(
-    ui.header('troca', 'Proposta de troca', `${ta.name} quer trocar com ${tb.name}`),
+    ui.hero('troca', 'Proposta de troca', `${ta.name} quer trocar com ${tb.name}`),
     ui.text(`<@${target.id}>, **${ta.name}** quer fazer uma troca com você! Aceite para abrir a mesa de troca.`),
     ui.row(
       ui.btn(`tr:acc:${target.id}:${tr._id}`, 'Aceitar', { style: 'success', icon: 'ok' }),
@@ -114,14 +114,14 @@ async function accept(i, id) {
 async function decline(i, id) {
   const tr = await Trade.findOneAndUpdate({ _id: id, status: { $in: ['pending', 'open'] }, $or: [{ 'a.userId': i.user.id }, { 'b.userId': i.user.id }] }, { status: 'cancelled' }, { new: true }).catch(() => null);
   if (!tr) throw new UserError('Esta troca já terminou.', { icon: 'troca' });
-  return ui.send(i, ui.view(ui.container(ui.header('nao', 'Troca cancelada'), ui.text(`<@${i.user.id}> encerrou a troca.`))));
+  return ui.send(i, ui.view(ui.container(ui.hero('nao', 'Troca cancelada'), ui.text(`<@${i.user.id}> encerrou a troca.`))));
 }
 
 async function pickMenu(i, id) {
   const { side } = await loadTrade(i, id);
   const list = await Creature.find({ guildId: i.guildId, ownerId: i.user.id, isEgg: false, location: { $in: ['party', 'box'] } }).sort({ location: -1, level: -1 }).limit(24);
   return i.followUp(ui.view(ui.container(
-    ui.header('pata', 'O que você vai oferecer?', side === 'a' ? 'Você abriu a troca' : 'Você foi convidado'),
+    ui.hero('pata', 'O que você vai oferecer?', side === 'a' ? 'Você abriu a troca' : 'Você foi convidado'),
     ui.select(`tr:offer:${i.user.id}:${id}`, 'Escolha um primal', [{ label: 'Nenhum primal (só moedas)', value: 'none', icon: 'nao' }, ...creatureOptions(list)]),
     ui.text('-# Mostrando os 24 primais de maior nível. Favoritos também podem ser trocados.')
   ), { ephemeral: true }));

@@ -34,7 +34,7 @@ async function show(i, client) {
   const img = await pf.pingCard(data);
   const ms = v => (v < 0 ? 'indisponível' : `**${Math.round(v)} ms**`);
   return ui.send(i, ui.view(ui.container(
-    ui.header('ping', 'Pong!', 'Como o Primalis está respondendo agora'),
+    ui.hero('ping', 'Pong!', 'Como o Primalis está respondendo agora'),
     ui.gallery('ping.png'),
     ui.text([
       `${e('sinal')} Gateway do Discord: ${ms(gateway)}`,

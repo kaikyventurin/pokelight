@@ -59,7 +59,7 @@ async function throwMenu(i, id) {
     return { label: `${it.name} ×${trainers.itemCount(t, it.id)}`, value: it.id, description: `Chance estimada: ${Math.round(ch * 100)}%`, icon: 'capsula' };
   });
   return i.followUp(ui.view(ui.container(
-    ui.header('capsula', `Capturar ${SPECIES[c.speciesId].name}`, `Nv. ${c.level} • ${RARITY[SPECIES[c.speciesId].rarity].name}`),
+    ui.hero('capsula', `Capturar ${SPECIES[c.speciesId].name}`, `Nv. ${c.level} • ${RARITY[SPECIES[c.speciesId].rarity].name}`),
     ui.text(`Lançar direto é rápido, mas o primal está com **PV cheio**. Só há **uma tentativa** por treinador — batalhar e enfraquecer aumenta muito a chance!`),
     ui.select(`s:qt:${i.user.id}:${sp._id}`, 'Escolha a cápsula', opts)
   ), { ephemeral: true }));
@@ -103,7 +103,7 @@ async function quickThrow(i, id, client) {
   await t.save();
   spawner.refreshSpawnMessage(client, sp).catch(() => {});
   return ui.send(i, ui.view(ui.container(
-    ui.header('capsula', caught ? 'Captura bem-sucedida!' : 'Não foi dessa vez', `${it.name} • chance de ${Math.round(chance * 100)}%`),
+    ui.hero('capsula', caught ? 'Captura bem-sucedida!' : 'Não foi dessa vez', `${it.name} • chance de ${Math.round(chance * 100)}%`),
     ui.text(lines),
     caught ? ui.row(ui.btn(`m:team:${i.user.id}`, 'Ver equipe', { icon: 'grupo' })) : null
   ), { ephemeral: true }));

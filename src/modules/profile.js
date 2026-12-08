@@ -68,12 +68,19 @@ async function view(i, targetId, tab = 'resumo', notice) {
     const missions = self ? journey.missions(t) : null;
     img = await pf.profileCard(t.toObject(), { party, arts, lv, totalCreatures: total, achievements: journey.achievementTotals(t), missions });
     file = 'perfil.png';
+    body.push(ui.text(`${e('perfil')} <@${targetId}>${t.bio ? `\n-# “${t.bio}”` : ''}`));
+    body.push(ui.title('nivel', 'Jornada'));
+    body.push(ui.fields([
+      ['nivel', `Nível ${lv.level} de treinador`, lv.max ? 'máximo!' : `${ui.meter(lv.pct, 10)} ${fmt(lv.into)}/${fmt(lv.need)} XP`],
+      ['moedas', 'Moedas', fmt(t.money)],
+      ['insignia', 'Insígnias', `${t.badges.length}/8${t.leagueWins ? ` • ${e('coroa')} campeão ${t.leagueWins}×` : ''}`],
+      ['castelo', 'Torre Primal', t.tower?.best ? `recorde no andar ${t.tower.best}` : 'ainda não escalou']
+    ]));
+    body.push(ui.title('grafico', 'Estatísticas'));
     body.push(ui.text([
-      `${e('perfil')} <@${targetId}>${t.bio ? `  •  “${t.bio}”` : ''}`,
-      `${e('nivel')} **Nível ${lv.level}** de treinador${lv.max ? ' (máximo)' : ` • ${fmt(lv.into)}/${fmt(lv.need)} XP para o próximo`}`,
-      `${e('moedas')} **${fmt(t.money)}** moedas • ${e('pata')} **${total}** primais • ${e('capsula')} **${fmt(t.stats.captures)}** capturas • ${e('codex')} **${t.codex.caught.length}** espécies`,
-      `${e('insignia')} **${t.badges.length}/8** insígnias${t.leagueWins ? ` • ${e('coroa')} **${t.leagueWins}×** campeão` : ''} • ${e('batalha')} **${fmt(t.stats.battlesWon)}** vitórias • ${e('trofeu')} PvP **${t.stats.pvpWins}V/${t.stats.pvpLosses}D**`,
-      `${e('acampamento')} **${fmt(t.stats.expeditions)}** expedições • ${e('explorar')} **${fmt(t.stats.explorations)}** explorações • ${e('coracao')} **${fmt(t.stats.cares)}** cuidados • ${e('troca')} **${fmt(t.stats.trades)}** trocas`
+      `${e('pata')} **${total}** primais • ${e('capsula')} **${fmt(t.stats.captures)}** capturas • ${e('codex')} **${t.codex.caught.length}** espécies • ${e('brilho')} **${fmt(t.stats.shinies || 0)}** brilhantes`,
+      `${e('batalha')} **${fmt(t.stats.battlesWon)}** vitórias • ${e('trofeu')} PvP **${t.stats.pvpWins}V/${t.stats.pvpLosses}D** • ${e('troca')} **${fmt(t.stats.trades)}** trocas`,
+      `${e('explorar')} **${fmt(t.stats.explorations)}** explorações • ${e('acampamento')} **${fmt(t.stats.expeditions)}** expedições • ${e('coracao')} **${fmt(t.stats.cares)}** cuidados`
     ].join('\n')));
     const done = journey.achievementTotals(t);
     if (self && (done.claimable || missions?.claimable)) body.push(ui.text(`${e('diario')} Você tem recompensas para coletar em ${[done.claimable ? '**Conquistas**' : null, missions?.claimable ? '**Missões**' : null].filter(Boolean).join(' e ')}!`));
@@ -105,14 +112,14 @@ async function view(i, targetId, tab = 'resumo', notice) {
     const st = journey.missions(t);
     img = await pf.missionsCard(st, { name: t.name, rewardLine: journey.rewardText });
     file = 'missoes.png';
-    const line = m => `${e(m.claimed ? 'sim' : m.done ? 'diario' : 'alvo')} **${m.text}** — ${fmt(m.value)}/${fmt(m.goal)}${m.claimed ? ' • coletada' : m.done ? ' • **pronta!**' : ''}\n-# Prêmio: ${journey.rewardText(m.reward)}`;
+    const line = m => `${e(m.claimed ? 'sim' : m.done ? 'diario' : 'alvo')} **${m.text}**\n${ui.meter(Math.min(1, m.value / m.goal), 10)} ${fmt(Math.min(m.value, m.goal))}/${fmt(m.goal)}${m.claimed ? ' • coletada' : m.done ? ' • **pronta!**' : ''}\n-# Prêmio: ${journey.rewardText(m.reward)}`;
     body.push(ui.text(`### ${e('dia')} Diárias\n${st.daily.map(line).join('\n')}\n-# Novas missões ${ts(st.dayEndsAt, 'R')}.`));
     if (st.weekly) body.push(ui.text(`### ${e('semana')} Semanal\n${line(st.weekly)}\n-# Nova missão semanal ${ts(st.weekEndsAt, 'R')}.`));
     body.push(ui.row(ui.btn(`pf:mcl:${uid}`, st.claimable ? `Coletar recompensas (${st.claimable})` : 'Nada para coletar', { style: 'success', icon: 'diario', disabled: !st.claimable })));
   }
 
   return ui.send(i, ui.view(ui.container(
-    ui.header(TABS[tab].icon, `${self ? 'Seu perfil' : `Treinador ${t.name}`} — ${TABS[tab].label}`, `${title} • Nível ${lv.level} • jornada iniciada ${ts(t.createdAt, 'D')}`),
+    ui.hero(TABS[tab].icon, `${self ? 'Seu perfil' : `Treinador ${t.name}`} — ${TABS[tab].label}`, `${title} • Nível ${lv.level} • jornada iniciada ${ts(t.createdAt, 'D')}`),
     notice ? ui.text(notice) : null,
     ui.gallery(file),
     body,
@@ -153,7 +160,7 @@ async function look(i, notice) {
   const uid = i.user.id;
   const img = await cards.avatarPreview(t.look.toObject ? t.look.toObject() : t.look);
   return ui.send(i, ui.view(ui.container(
-    ui.header('roupa', 'Personalizar visual', 'As mudanças aparecem na hora no seu cartão de treinador'),
+    ui.hero('roupa', 'Personalizar visual', 'As mudanças aparecem na hora no seu cartão de treinador'),
     notice ? ui.text(notice) : null,
     ui.gallery('visual.png'),
     ...['skin', 'hair', 'hairColor', 'outfit', 'accessory'].map(k => fieldSelect(uid, k, t)),
@@ -166,7 +173,7 @@ async function titles(i, notice) {
   const uid = i.user.id;
   const unlocked = TITLES.filter(x => meetsReq(x.req, t));
   return ui.send(i, ui.view(ui.container(
-    ui.header('premio', 'Título e tema', `${unlocked.length}/${TITLES.length} títulos desbloqueados`),
+    ui.hero('premio', 'Título e tema', `${unlocked.length}/${TITLES.length} títulos desbloqueados`),
     notice ? ui.text(notice) : null,
     ui.text(TITLES.map(x => `${e(meetsReq(x.req, t) ? 'sim' : 'cadeado')} **${x.name}**${x.reqText ? ` — ${x.reqText}` : ''}`).join('\n')),
     fieldSelect(uid, 'title', t),
@@ -222,7 +229,7 @@ async function deleteAsk(i) {
   const uid = i.user.id;
   const total = await Creature.countDocuments({ guildId: i.guildId, ownerId: uid });
   return ui.send(i, ui.view(ui.container(
-    ui.header('alerta', 'Excluir sua conta de treinador?', 'Esta ação é permanente'),
+    ui.hero('alerta', 'Excluir sua conta de treinador?', 'Esta ação é permanente'),
     ui.text([
       `Tudo será apagado **neste servidor**:`,
       `${e('pata')} **${total}** primais (equipe, caixa, criadouro e ovos)`,
@@ -256,7 +263,7 @@ async function doDelete(i, client) {
   const n = await wipe(i.guildId, i.user.id);
   log(client, i.guildId, 'conta', 'Conta excluída', [`${e('del_user')} <@${i.user.id}> (${t.name}) excluiu a conta: ${n} primais apagados.`]);
   return ui.send(i, ui.view(ui.container(
-    ui.header('del_user', 'Conta excluída', 'Sua jornada foi apagada'),
+    ui.hero('del_user', 'Conta excluída', 'Sua jornada foi apagada'),
     ui.text(`Todos os seus dados de Primalis neste servidor foram removidos (${n} primais). Quando quiser recomeçar, use **/jogar**.`)
   )));
 }

@@ -39,7 +39,7 @@ async function welcome(i) {
   const img = await startersImage(artMap(cfg));
   const desc = STARTERS.map(id => { const s = SPECIES[id]; return `${typeE(s.types[0])} **${s.name}** — ${s.desc}`; }).join('\n');
   return ui.send(i, ui.view(ui.container(
-    ui.header('broto', 'Bem-vindo a Primalis!', 'Um mundo de criaturas elementais esperando por você'),
+    ui.hero('broto', 'Bem-vindo a Primalis!', 'Um mundo de criaturas elementais esperando por você'),
     ui.text('Antes de partir, escolha o primal que vai te acompanhar desde o primeiro passo. Ele será seu parceiro em batalhas, expedições e na conquista das oito arenas.'),
     ui.gallery('iniciais.png'),
     ui.text(desc),
@@ -68,7 +68,7 @@ async function component(i, { action, args }, client) {
   log(client, i.guildId, 'conta', 'Nova jornada', [`${e('add_user')} <@${i.user.id}> começou a jornada com **${SPECIES[id].name}**${c.shiny ? ' (brilhante!)' : ''}.`]);
   const img = await cards.creatureCard(c.toObject(), { owner: t.name, art: artMap(cfg)[id] });
   return ui.send(i, ui.view(ui.container(
-    ui.header('vitoria', `${SPECIES[id].name} agora é seu parceiro!`, 'Sua jornada começou'),
+    ui.hero('vitoria', `${SPECIES[id].name} agora é seu parceiro!`, 'Sua jornada começou'),
     ui.gallery('ficha.png'),
     ui.text([
       `${e('mochila')} Você recebeu **10 Cápsulas**, **5 Poções**, **5 Bagas Doces**, **2 Pães de Mel** e **1 Antídoto**.`,

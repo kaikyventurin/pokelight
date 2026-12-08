@@ -30,7 +30,7 @@ async function home(i, notice) {
   const img = await scenes.zonesCard(t.badges.length, { title: 'EXPLORAR' });
   const cd = t.cooldowns?.explore ? new Date(t.cooldowns.explore).getTime() - Date.now() : 0;
   return ui.send(i, ui.view(ui.container(
-    ui.header('explorar', 'Explorar Primalis', `${t.badges.length}/8 insígnias • novas zonas abrem com insígnias`),
+    ui.hero('explorar', 'Explorar Primalis', `${t.badges.length}/8 insígnias • novas zonas abrem com insígnias`),
     notice ? ui.text(notice) : null,
     ui.gallery('mapa.png'),
     ui.text([
@@ -82,7 +82,7 @@ async function go(i, zoneId) {
     await t.save();
     const img = await cards.messageCard('ITEM ENCONTRADO!', [`${qty}× ${ITEMS[id].name}`, ITEMS[id].desc, zone.name], { icon: 'package' });
     return ui.send(i, ui.view(ui.container(
-      ui.header('pacote', 'Você encontrou algo!', zone.name),
+      ui.hero('pacote', 'Você encontrou algo!', zone.name),
       ui.gallery('achado.png'),
       ui.text(`${itemE(id)} Você encontrou **${qty}× ${ITEMS[id].name}** escondido(s) pelo caminho!`),
       againRow(uid, zone.id)
@@ -94,7 +94,7 @@ async function go(i, zoneId) {
   const seen = SPECIES[zone.species[Math.floor(Math.random() * zone.species.length)]];
   const img = await cards.messageCard('UMA CAMINHADA TRANQUILA', [`+${fmt(coins)} moedas`, `Você avistou um ${seen.name} ao longe...`, zone.name], { icon: 'coins' });
   return ui.send(i, ui.view(ui.container(
-    ui.header('moedas', 'Caminhada tranquila', zone.name),
+    ui.hero('moedas', 'Caminhada tranquila', zone.name),
     ui.gallery('achado.png'),
     ui.text(`${e('moedas')} Você achou **${fmt(coins)} moedas** perdidas no chão. ${zoneE(zone.id)} Ao longe, um **${seen.name}** fugiu antes que você chegasse perto.`),
     againRow(uid, zone.id)

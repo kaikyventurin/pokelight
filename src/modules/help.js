@@ -31,6 +31,12 @@ const SECTIONS = {
     '**Arenas** — 8 líderes em ordem; cada um dá uma insígnia. **Liga** — 4 Elites e o Campeão, sem perder nenhuma.',
     '**Desafiar** — escolha um treinador para uma batalha PvP com ações secretas e níveis normalizados (configurável).'
   ]],
+  torre: ['castelo', 'Torre Primal', [
+    '**Torre** — andares com treinadores cada vez mais fortes: mais primais e níveis mais altos a cada andar.',
+    'Vencer sobe um andar. **Uma derrota (ou desistência) recomeça do andar 1**, mas o seu recorde fica guardado.',
+    'Bater um recorde dá XP de treinador; a cada **5 andares** há um prêmio extra e a cada **10** um **Guardião** com recompensas maiores.',
+    'Dá para curar a equipe entre os andares. Os recordes do servidor ficam em **Recordes da Torre**, e a conquista **Alpinista** acompanha sua escalada.'
+  ]],
   social: ['grupo', 'Trocas, criadouro e perfil', [
     '**Trocar** — escolha um treinador e troque primais e moedas com segurança. Algumas espécies **evoluem ao serem trocadas**.',
     '**Criadouro** — deixe um macho e uma fêmea do mesmo grupo de ovo para conseguir ovos com genes herdados.',
@@ -41,6 +47,7 @@ const SECTIONS = {
   itens: ['mochila', 'Itens e loja', [
     '**Loja** — compre cápsulas, poções, comidas e cristais. **Vender** devolve metade do preço.',
     '**Mochila** — use itens nos primais: comidas, curas, **cristais de evolução**, Fruto Ancestral (+1 nível), Essência Genética e mais.',
+    '**Mercador Viajante** (em **Mais sistemas**) — 4 ofertas novas por dia: itens com desconto e um item raro que a loja não vende. Cada oferta tem estoque por jogador.',
     '**Códex** — registre espécies e colete recompensas a cada marco de capturas.'
   ]]
 };
@@ -49,7 +56,7 @@ function view(i, key = 'inicio') {
   const [icon, title, lines] = SECTIONS[key] || SECTIONS.inicio;
   const uid = i.user.id;
   return ui.send(i, ui.view(ui.container(
-    ui.header('ajuda', 'Guia de Primalis', 'Um RPG de criaturas elementais'),
+    ui.hero('ajuda', 'Guia de Primalis', 'Um RPG de criaturas elementais'),
     ui.text(`### ${e(icon)} ${title}\n${lines.map(l => `${e('brilhinho')} ${l}`).join('\n')}`),
     ui.sep(),
     ui.select(`h:sec:${uid}`, 'Escolha um assunto', Object.entries(SECTIONS).map(([k, [ic, t]]) => ({ label: t, value: k, icon: ic, default: k === key }))),

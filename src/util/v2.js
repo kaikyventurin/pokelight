@@ -2,7 +2,7 @@
 // Construtores de Components V2 (JSON puro) + respostas padronizadas.
 const { MessageFlags, AttachmentBuilder } = require('discord.js');
 const { ACCENT } = require('../render/theme');
-const { e, eo } = require('./emojis');
+const { e, eo, emojiUrl } = require('./emojis');
 
 const V2 = MessageFlags.IsComponentsV2;
 const EPHEMERAL = MessageFlags.Ephemeral;
@@ -49,6 +49,33 @@ const userSelect = (custom_id, placeholder, { min = 1, max = 1 } = {}) => row({ 
 
 // Cabeçalho padrão: ícone + título + subtítulo
 const header = (icon, title, sub) => text(`## ${e(icon)} ${title}${sub ? `\n-# ${sub}` : ''}`);
+
+// ── Blocos de layout ──
+// Título com o ícone grande à direita (seção com miniatura). Sem emojis sincronizados, vira um cabeçalho comum.
+function hero(icon, title, sub, { thumb, lines } = {}) {
+  const url = thumb || emojiUrl(icon);
+  const head = text(`## ${title}${sub ? `\n-# ${sub}` : ''}`);
+  const extra = [].concat(lines || []).filter(Boolean).map(l => (typeof l === 'string' ? text(l) : l));
+  if (!url) return [header(icon, title, sub), ...extra];
+  return section([head, ...extra.slice(0, 2)], thumb_(url));
+}
+const thumb_ = url => ({ type: 11, media: { url } });
+// Linha de lista com um botão ao lado
+const item = (content, button) => {
+  const parts = [].concat(content).filter(Boolean);
+  if (!button) return text(parts.join('\n'));
+  return section(parts.map(t => (typeof t === 'string' ? text(t) : t)), button);
+};
+// Título de bloco
+const title = (icon, label, sub) => text(`### ${e(icon)} ${label}${sub ? `\n-# ${sub}` : ''}`);
+// Campos: [ícone, rótulo, valor] por linha
+const fields = list => text(list.filter(Boolean).map(f => (Array.isArray(f) ? `${e(f[0])} **${f[1]}** ${f[2]}` : f)).join('\n'));
+// Espaço sem linha (separa grupos)
+const gap = () => sep(false, true);
+// Rodapé de navegação: linha divisória + botões
+const footer = (...buttons) => [sep(), row(...buttons)];
+// Barra de progresso em texto (para campos)
+const meter = (pct, size = 10) => { const n = Math.round(Math.max(0, Math.min(1, pct || 0)) * size); return `\`${'█'.repeat(n)}${'░'.repeat(size - n)}\``; };
 
 // Monta o payload final
 function view(components, { files = [], ephemeral = false } = {}) {
@@ -102,4 +129,4 @@ function field(i, id) {
   return null;
 }
 
-module.exports = { V2, EPHEMERAL, text, sep, thumb, section, gallery, container, btn, link, row, rows, select, channelSelect, roleSelect, userSelect, header, view, file, send, sendNew, errorView, sendError, input, labelSelect, modal, field };
+module.exports = { V2, EPHEMERAL, text, sep, thumb, section, hero, item, title, fields, gap, footer, meter, gallery, container, btn, link, row, rows, select, channelSelect, roleSelect, userSelect, header, view, file, send, sendNew, errorView, sendError, input, labelSelect, modal, field };

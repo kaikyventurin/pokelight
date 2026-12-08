@@ -45,7 +45,8 @@ const GuildSchema = new Schema({
     arena: { type: Boolean, default: true },
     league: { type: Boolean, default: true },
     shop: { type: Boolean, default: true },
-    care: { type: Boolean, default: true }
+    care: { type: Boolean, default: true },
+    tower: { type: Boolean, default: true }
   },
   battle: {
     pvpTeamSize: { type: Number, default: 6 },

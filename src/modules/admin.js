@@ -19,7 +19,13 @@ const { isAdmin } = require('./common');
 
 const MODULES = {
   explore: 'Exploração', expedition: 'Expedições', care: 'Cuidados', arena: 'Arenas', league: 'Liga',
-  pvp: 'Batalhas PvP', trade: 'Trocas', breeding: 'Criadouro', shop: 'Loja'
+  pvp: 'Batalhas PvP', trade: 'Trocas', breeding: 'Criadouro', shop: 'Loja e Mercador', tower: 'Torre Primal'
+};
+const MODULE_INFO = {
+  explore: ['explorar', 'Selvagens, treinadores, itens e moedas nas zonas'], expedition: ['acampamento', 'Caçadas com resultado imediato'],
+  care: ['coracao', 'Fome, energia, carinho, banho e treino'], arena: ['arena', 'Os 8 líderes e as insígnias'], league: ['liga', 'Elites e Campeão'],
+  pvp: ['batalha', 'Desafios entre jogadores'], trade: ['troca', 'Trocas de primais e moedas'], breeding: ['ovo', 'Ovos e genes herdados'],
+  shop: ['loja', 'Loja, venda e Mercador Viajante'], tower: ['castelo', 'Andares com recompensas de recorde']
 };
 const SECTIONS = [
   ['geral', 'Visão geral', 'config'], ['spawn', 'Aparições', 'mapa'], ['logs', 'Registros (logs)', 'logs'],
@@ -41,15 +47,26 @@ function nav(uid, current) {
 async function show(i, section = 'geral', notice) {
   const cfg = await guard(i);
   const uid = i.user.id;
-  const body = [ui.header('config', 'Painel do Primalis', SECTIONS.find(s => s[0] === section)?.[1]), notice ? ui.text(notice) : null];
+  const sec = SECTIONS.find(s => s[0] === section) || SECTIONS[0];
+  const body = [ui.hero(sec[2], `Painel — ${sec[1]}`, 'Configuração do Primalis neste servidor'), notice ? ui.text(notice) : null, ui.sep()];
   switch (section) {
     case 'geral': {
       const [players, total] = await Promise.all([Trainer.countDocuments({ guildId: i.guildId }), Creature.countDocuments({ guildId: i.guildId })]);
-      body.push(ui.text([
-        `${e('grupo')} **${fmt(players)}** treinadores • ${e('pata')} **${fmt(total)}** primais • ${e('mapa')} **${fmt(cfg.stats.spawns)}** aparições • ${e('capsula')} **${fmt(cfg.stats.captures)}** capturas`,
-        `${e('cadeado')} Cargo de admin do bot: ${cfg.adminRoleId ? `<@&${cfg.adminRoleId}>` : 'nenhum (só quem tem Gerenciar Servidor)'}`,
-        `${e('coroa')} Cargo de campeão da Liga: ${cfg.championRoleId ? `<@&${cfg.championRoleId}>` : 'nenhum'}`
-      ].join('\n')));
+      const on = Object.keys(MODULES).filter(k => cfg.modules[k] !== false).length;
+      body.push(ui.title('grafico', 'Números do servidor'));
+      body.push(ui.fields([
+        ['grupo', 'Treinadores', fmt(players)],
+        ['pata', 'Primais', fmt(total)],
+        ['mapa', 'Aparições', `${fmt(cfg.stats.spawns)} • ${cfg.spawn.channels.length} canal(is) • ${cfg.spawn.enabled ? 'ligadas' : 'desligadas'}`],
+        ['capsula', 'Capturas', fmt(cfg.stats.captures)],
+        ['ligado', 'Sistemas', `${on}/${Object.keys(MODULES).length} ligados`]
+      ]));
+      body.push(ui.gap());
+      body.push(ui.title('cadeado', 'Cargos'));
+      body.push(ui.fields([
+        ['cadeado', 'Admin do bot', cfg.adminRoleId ? `<@&${cfg.adminRoleId}>` : 'nenhum (só quem tem Gerenciar Servidor)'],
+        ['coroa', 'Campeão da Liga', cfg.championRoleId ? `<@&${cfg.championRoleId}>` : 'nenhum']
+      ]));
       body.push(ui.roleSelect(`adm:role:${uid}`, 'Cargo de admin do bot (vazio = nenhum)', { defaults: cfg.adminRoleId ? [cfg.adminRoleId] : [] }));
       body.push(ui.roleSelect(`adm:champ:${uid}`, 'Cargo dado ao campeão da Liga (vazio = nenhum)', { defaults: cfg.championRoleId ? [cfg.championRoleId] : [] }));
       break;
@@ -94,8 +111,18 @@ async function show(i, section = 'geral', notice) {
       break;
     }
     case 'mods': {
-      body.push(ui.text(Object.entries(MODULES).map(([k, v]) => `${v}: ${onOff(cfg.modules[k])}`).join('\n')));
-      body.push(ui.select(`adm:mods:${uid}`, 'Módulos ativos', Object.entries(MODULES).map(([k, v]) => ({ label: v, value: k, default: !!cfg.modules[k], icon: 'ligado' })), { min: 0, max: Object.keys(MODULES).length }));
+      // lista com o estado de cada módulo + uma grade de botões (verde = ligado); cabe nos 40 componentes
+      const keys = Object.keys(MODULES);
+      const active = keys.filter(k => cfg.modules[k] !== false).length;
+      body.push(ui.title('ligado', 'Sistemas do jogo', `${active}/${keys.length} ligados • clique para ligar ou desligar`));
+      body.push(ui.text(keys.map(k => `${e(cfg.modules[k] !== false ? 'ligado' : 'desligado')} ${e(MODULE_INFO[k][0])} **${MODULES[k]}** — ${MODULE_INFO[k][1]}`).join('\n')));
+      for (let n = 0; n < keys.length; n += 5) {
+        body.push(ui.row(...keys.slice(n, n + 5).map(k => {
+          const on = cfg.modules[k] !== false;
+          return ui.btn(`adm:mod1:${uid}:${k}`, MODULES[k].replace(' e Mercador', ''), { style: on ? 'success' : 'secondary', icon: MODULE_INFO[k][0] });
+        })));
+      }
+      body.push(ui.text('-# Desligar um sistema esconde as ações dele para todos, mas não apaga o progresso de ninguém.'));
       break;
     }
     case 'pvp': {
@@ -124,7 +151,7 @@ async function artPage(i, page = 0, notice) {
   const slice = ORDER.slice(page * 25, page * 25 + 25);
   const custom = [...cfg.art.keys()];
   return ui.send(i, ui.view(ui.container(
-    ui.header('imagem', 'Artes das espécies', `${custom.length} espécie(s) com arte personalizada`),
+    ui.hero('imagem', 'Artes das espécies', `${custom.length} espécie(s) com arte personalizada`),
     notice ? ui.text(notice) : null,
     ui.text(`Por padrão, cada espécie usa um desenho simples. Para usar ilustrações próprias (como as dos seus exemplos), escolha a espécie e cole o **link direto de uma imagem PNG/JPG/WebP** (de preferência com fundo transparente, 512×512). A arte é usada em **todas** as imagens geradas.\n-# Deixe o link vazio para voltar ao desenho padrão.`),
     ui.select(`adm:artsel:${uid}`, `Espécies ${page * 25 + 1}–${page * 25 + slice.length}`, slice.map(id => ({ label: `#${String(SPECIES[id].num).padStart(3, '0')} ${SPECIES[id].name}`, value: id, description: cfg.art.get(id) ? 'Arte personalizada' : 'Desenho padrão', icon: cfg.art.get(id) ? 'imagem' : 'pata' }))),
@@ -170,7 +197,7 @@ async function tools(i, targetId, notice) {
   const uid = i.user.id;
   const t = await trainers.get(i.guildId, targetId);
   return ui.send(i, ui.view(ui.container(
-    ui.header('ferramentas', 'Ferramentas de treinador', t ? t.name : 'sem conta'),
+    ui.hero('ferramentas', 'Ferramentas de treinador', t ? t.name : 'sem conta'),
     notice ? ui.text(notice) : null,
     ui.text(t ? `<@${targetId}> • ${e('moedas')} **${fmt(t.money)}** • ${e('insignia')} **${t.badges.length}/8** • ${e('codex')} **${t.codex.caught.length}** espécies` : `<@${targetId}> ainda não tem conta de treinador.`),
     t ? ui.row(
@@ -261,6 +288,12 @@ async function component(i, { action, args }, client) {
       return done('eco', 'Tempos atualizados.', 'alterou recargas e tempos.');
     }
     case 'mods': for (const k of Object.keys(MODULES)) cfg.modules[k] = v.includes(k); return done('mods', 'Módulos atualizados.', `módulos ativos: ${v.map(k => MODULES[k]).join(', ') || 'nenhum'}.`);
+    case 'mod1': {
+      const k = args[0];
+      if (!MODULES[k]) throw new UserError('Módulo inválido.');
+      cfg.modules[k] = cfg.modules[k] === false;
+      return done('mods', `**${MODULES[k]}** ${cfg.modules[k] ? 'ligado' : 'desligado'}.`, `${cfg.modules[k] ? 'ligou' : 'desligou'} o módulo ${MODULES[k]}.`);
+    }
     case 'pvpn': cfg.battle.pvpNormalize = !cfg.battle.pvpNormalize; return done('pvp', 'Regra de nível do PvP atualizada.');
     case 'pvpm': return numModal(i, 'pvpmm', 'Batalhas PvP', [['size', 'Primais por time (1 a 6)', cfg.battle.pvpTeamSize], ['lvl', 'Nível normalizado (1 a 100)', cfg.battle.pvpLevel]]);
     case 'pvpmm': cfg.battle.pvpTeamSize = num(i, 'size', 1, 6, cfg.battle.pvpTeamSize); cfg.battle.pvpLevel = num(i, 'lvl', 1, 100, cfg.battle.pvpLevel); return done('pvp', 'PvP atualizado.');
@@ -293,7 +326,7 @@ async function component(i, { action, args }, client) {
       return tools(i, t.userId, `${e('insignia')} Todas as insígnias foram concedidas.`);
     }
     case 'reset': return ui.send(i, ui.view(ui.container(
-      ui.header('alerta', 'Apagar conta?', 'Ação permanente'),
+      ui.hero('alerta', 'Apagar conta?', 'Ação permanente'),
       ui.text(`Todos os dados de <@${args[0]}> (primais, itens, insígnias) serão apagados.`),
       ui.row(ui.btn(`adm:resetok:${uid}:${args[0]}`, 'Apagar tudo', { style: 'danger', icon: 'lixo' }), ui.btn(`adm:tuser2:${uid}:${args[0]}`, 'Cancelar', { icon: 'voltar' }))
     ), { ephemeral: true }));

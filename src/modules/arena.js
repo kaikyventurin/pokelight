@@ -31,20 +31,24 @@ async function home(i) {
   const cfg = await getConfig(i.guildId);
   if (!cfg.modules.arena) throw new UserError('As arenas estão desativadas neste servidor.', { icon: 'cadeado' });
   const uid = i.user.id;
-  const lines = ARENAS.map((a, idx) => {
+  const next = ARENAS.findIndex(a => !t.badges.includes(a.id));
+  // uma seção por arena: texto à esquerda, ação à direita
+  const rows = ARENAS.map((a, idx) => {
     const has = t.badges.includes(a.id);
     const open = unlocked(t, idx);
-    return `${e(has ? 'insignia' : open ? 'arena' : 'cadeado')} **${idx + 1}. ${a.leader}** — ${a.title} • ${typeE(a.type)} ${TYPES[a.type].name} • ${has ? `**${a.badge}** conquistada` : open ? 'disponível' : 'bloqueada'}`;
+    const state = has ? `${e('insignia')} ${a.badge} conquistada` : open ? `${e('alvo')} disponível para desafio` : `${e('cadeado')} vença ${ARENAS[idx - 1].leader} antes`;
+    return ui.item(
+      `${typeE(a.type)} **${idx + 1}. ${a.leader}** — ${a.title}\n-# ${TYPES[a.type].name} • ${state}`,
+      ui.btn(`a:view:${uid}:${a.id}`, has ? 'Revanche' : open ? 'Desafiar' : 'Ver', { style: idx === next ? 'danger' : 'secondary', icon: has ? 'insignia' : open ? 'batalha' : 'cadeado' })
+    );
   });
-  const next = ARENAS.findIndex(a => !t.badges.includes(a.id));
   return ui.send(i, ui.view(ui.container(
-    ui.header('arena', 'Arenas de Primalis', `${t.badges.length}/8 insígnias`),
-    ui.text(lines.join('\n')),
-    ui.text(`-# As arenas devem ser vencidas em ordem. Cada insígnia abre novas zonas para explorar. Com as 8, a **Liga** te espera.`),
+    ui.hero('arena', 'Arenas de Primalis', `${t.badges.length}/8 insígnias${next >= 0 ? ` • próximo: ${ARENAS[next].leader}` : ' • todas conquistadas!'}`, {
+      lines: [`-# Vença em ordem: cada insígnia abre novas zonas para explorar. Com as 8, a **Liga** te espera.`]
+    }),
     ui.sep(),
-    ui.select(`a:view:${uid}`, 'Ver uma arena', ARENAS.map((a, idx) => ({ label: `${idx + 1}. ${a.leader} — ${TYPES[a.type].name}`, value: a.id, description: t.badges.includes(a.id) ? `${a.badge} conquistada` : unlocked(t, idx) ? 'Disponível para desafio' : 'Bloqueada', icon: t.badges.includes(a.id) ? 'insignia' : unlocked(t, idx) ? `t_${a.type}` : 'cadeado', default: idx === next }))),
-    ui.row(
-      next >= 0 ? ui.btn(`a:view:${uid}:${ARENAS[next].id}`, `Próxima: ${ARENAS[next].leader}`, { style: 'primary', icon: 'arena' }) : null,
+    ...rows,
+    ...ui.footer(
       ui.btn(`a:leaguehome:${uid}`, 'Liga', { style: t.badges.length >= 8 ? 'success' : 'secondary', icon: 'liga' }),
       ui.btn(`m:center:${uid}`, 'Centro de Cura', { icon: 'cura' }),
       menuBtn(uid)
@@ -63,14 +67,16 @@ async function view(i, arenaId) {
   const img = await scenes.leaderCard(a, { heading: `ARENA ${idx + 1}  •  ${a.leader.toUpperCase()}`, badgeWon: has, locked: !open, arts: artMap(cfg) });
   const uid = i.user.id;
   return ui.send(i, ui.view(ui.container(
-    ui.header('arena', `Arena de ${a.leader}`, `${a.title} • ${TYPES[a.type].name}`),
+    ui.hero('arena', `Arena de ${a.leader}`, `${a.title} • Arena ${idx + 1} de 8`),
     ui.gallery('arena.png'),
-    ui.text([
-      `${e('insignia')} Prêmio: **${a.badge}** + **${fmt(a.money)} moedas**${has ? ` (revanche: ${fmt(Math.floor(a.money * 0.4))} moedas)` : ''}`,
-      `${typeE(a.type)} Especialidade: **${TYPES[a.type].name}** — leve primais com vantagem de elemento!`,
-      !open ? `${e('cadeado')} Vença **${ARENAS[idx - 1].leader}** primeiro.` : null,
-      `-# Na arena não é possível fugir nem capturar. Itens de cura são permitidos.`
-    ].filter(Boolean).join('\n')),
+    ui.fields([
+      ['insignia', 'Prêmio', has ? `revanche: ${fmt(Math.floor(a.money * 0.4))} moedas` : `${a.badge} + ${fmt(a.money)} moedas`],
+      [`t_${a.type}`, 'Especialidade', `${TYPES[a.type].name} — leve primais com vantagem de elemento`],
+      ['grupo', 'Equipe do líder', `${a.team.length} primais até o nível ${Math.max(...a.team.map(x => x[1]))}`],
+      !open ? `${e('cadeado')} Vença **${ARENAS[idx - 1].leader}** primeiro.` : null
+    ]),
+    ui.text(`-# Na arena não é possível fugir nem capturar. Itens de cura são permitidos.`),
+    ui.sep(),
     ui.row(
       ui.btn(`a:fight:${uid}:${a.id}`, has ? 'Revanche' : 'Desafiar', { style: 'danger', icon: 'batalha', disabled: !open }),
       ui.btn(`m:center:${uid}`, 'Curar equipe', { icon: 'cura' }),
@@ -106,10 +112,11 @@ async function leagueHome(i) {
   const step = Math.min(t.leagueProgress || 0, LEAGUE.length - 1);
   const cur = LEAGUE[step];
   const img = await scenes.leaderCard(cur, { heading: step === LEAGUE.length - 1 ? 'CAMPEÃO DE PRIMALIS' : `LIGA  •  DESAFIO ${step + 1}/5`, locked: !ok, arts: artMap(cfg), step });
-  const lines = LEAGUE.map((l, n) => `${e(n < step ? 'sim' : n === step ? 'espada' : 'cadeado')} **${l.leader}** — ${l.title} • ${typeE(l.type)} ${TYPES[l.type].name}`);
+  const lines = LEAGUE.map((l, n) => `${e(n < step ? 'sim' : n === step ? 'espada' : 'cadeado')} \`${n + 1}\` **${l.leader}** — ${l.title} • ${typeE(l.type)} ${TYPES[l.type].name}`);
   return ui.send(i, ui.view(ui.container(
-    ui.header('liga', 'Liga de Primalis', ok ? `Campeão ${t.leagueWins}× • Desafio atual: ${step + 1}/5` : 'Requer as 8 insígnias'),
+    ui.hero('liga', 'Liga de Primalis', ok ? `Campeão ${t.leagueWins}× • Desafio atual: ${step + 1}/5` : 'Requer as 8 insígnias'),
     ui.gallery('liga.png'),
+    ui.title('espada', 'Caminho do campeão', `${step}/5 vencidos nesta tentativa`),
     ui.text(lines.join('\n')),
     ui.text(ok ? `-# Vença os 5 desafios seguidos. Uma derrota faz você recomeçar do primeiro. Cure-se entre as lutas!` : `${e('cadeado')} Você tem **${t.badges.length}/8** insígnias. Volte quando tiver todas.`),
     ui.sep(),
@@ -143,7 +150,8 @@ async function fame(i) {
   const champs = await Trainer.find({ guildId: i.guildId, leagueWins: { $gt: 0 } }).sort({ leagueWins: -1 }).limit(10).lean();
   const uid = i.user.id;
   return ui.send(i, ui.view(ui.container(
-    ui.header('coroa', 'Hall da Fama', 'Os campeões deste servidor'),
+    ui.hero('coroa', 'Hall da Fama', 'Os campeões deste servidor'),
+    ui.sep(),
     ui.text(champs.map((t, n) => {
       const last = t.hallOfFame?.[t.hallOfFame.length - 1];
       return `${e(n === 0 ? 'coroa' : 'trofeu')} <@${t.userId}> — **${t.leagueWins}×** campeão${last ? `\n-# Último time: ${last.team.map(s => SPECIES[s]?.name || s).join(', ')}` : ''}`;
