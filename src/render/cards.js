@@ -120,12 +120,12 @@ async function battleScene(state, { zone, arts = {}, heading } = {}) {
   if (captured) {
     await C.drawIcon(ctx, 'circle-dot', 695, 200, 80, '#fff');
   } else {
-    await C.sprite(ctx, foe.speciesId, 640, 110, 190, { shiny: foe.shiny, art: arts[foe.speciesId], fainted: foe.hp <= 0 });
+    await C.sprite(ctx, foe.speciesId, 612, 62, 246, { shiny: foe.shiny, art: arts[foe.speciesId], fainted: foe.hp <= 0 });
     if (state.flash === 1) await hitSpark(ctx, 735, 205);
   }
   // Primal do jogador (baixo esquerda)
   await C.platform(ctx, 270, 482, 190, 46);
-  await C.sprite(ctx, me.speciesId, 150, 250, 230, { shiny: me.shiny, art: arts[me.speciesId], flip: true, fainted: me.hp <= 0 });
+  await C.sprite(ctx, me.speciesId, 125, 192, 290, { shiny: me.shiny, art: arts[me.speciesId], flip: true, fainted: me.hp <= 0 });
   if (state.flash === 0) await hitSpark(ctx, 265, 365);
 
   // Caixas de informação
@@ -202,8 +202,8 @@ async function spawnCard(creature, zoneId, { status = 'active', by = null, expir
   const headings = { active: 'UM PRIMAL SELVAGEM APARECEU!', captured: 'PRIMAL CAPTURADO!', fled: 'O PRIMAL FUGIU...', defeated: 'O PRIMAL FOI DERROTADO' };
   C.frame(ctx, W, H, headings[status]);
   await C.platform(ctx, 270, 390, 190, 44);
-  if (status === 'fled') await C.sprite(ctx, creature.speciesId, 150, 110, 240, { silhouette: true, art });
-  else await C.sprite(ctx, creature.speciesId, 150, 110, 240, { shiny: creature.shiny, art, fainted: status === 'defeated' });
+  if (status === 'fled') await C.sprite(ctx, creature.speciesId, 105, 72, 330, { silhouette: true, art });
+  else await C.sprite(ctx, creature.speciesId, 105, 72, 330, { shiny: creature.shiny, art, fainted: status === 'defeated' });
   if (status === 'captured') await C.drawIcon(ctx, 'circle-dot', 340, 300, 60, '#fff');
 
   C.panel(ctx, 500, 96, 460, 330, { glow: true });

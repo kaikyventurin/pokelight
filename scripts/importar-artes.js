@@ -14,10 +14,12 @@ const { SPECIES, ORDER, baseForm } = require('../src/data/species');
 
 const ROOT = path.join(__dirname, '..');
 const IN = path.join(ROOT, 'assets', 'gemini');
-const OUT = path.join(ROOT, 'assets', 'primais');
+const OUT = process.env.ARTES_OUT || path.join(ROOT, 'assets', 'primais');
 const SIZE = 512;
 const MARGIN = 18;
 const PER_SHEET = 3;
+// primais com partes de branco puro e chapado (neve) que a segunda regra de buracos apagaria
+const KEEP_WHITE = new Set(['pinguinho']);
 
 // famílias na ordem do Códex (a mesma numeração da página de prompts)
 function families() {
@@ -41,7 +43,7 @@ function findFile(n, prefix = '') {
 
 // Fundo: tudo que for quase branco e estiver ligado às bordas da imagem. Partes brancas internas
 // (barriga, olhos, nuvens) continuam, porque não tocam a borda. A borda do recorte fica suave.
-function removeBackground(img) {
+function removeBackground(img, { flatHoles = true } = {}) {
   const { width: W, height: H } = img;
   const cv = createCanvas(W, H);
   const ctx = cv.getContext('2d');
@@ -104,6 +106,36 @@ function removeBackground(img) {
       }
     }
     if (edges && sharp / edges >= 0.55) for (const p of comp) bg[p] = 1;
+  }
+  // Segunda regra: fundo preso costuma ser um branco chapado (quase todo puro, sem cor), mesmo quando a borda
+  // é suave (fumaça, penas). Branco do corpo tem sombreado e um leve tom, então fica.
+  const seen2 = new Uint8Array(W * H);
+  for (let s = 0; s < W * H; s++) {
+    if (bg[s] || seen2[s] || dist(s * 4) > HARD) continue;
+    const comp = [s];
+    seen2[s] = 1;
+    for (let c = 0; c < comp.length; c++) {
+      const p = comp[c];
+      const x = p % W;
+      for (const q of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, p - W, p + W]) {
+        if (q < 0 || q >= W * H || seen2[q] || bg[q] || dist(q * 4) > HARD) continue;
+        seen2[q] = 1;
+        comp.push(q);
+      }
+    }
+    if (!flatHoles || comp.length < minHole) continue;
+    let sum = 0;
+    let flat = 0;
+    let sat = 0;
+    for (const p of comp) {
+      const i = p * 4;
+      const d = dist(i);
+      sum += d;
+      if (d <= 4) flat++;
+      sat += Math.max(px[i], px[i + 1], px[i + 2]) - Math.min(px[i], px[i + 1], px[i + 2]);
+    }
+    const n = comp.length;
+    if (sum / n <= 6.5 && flat / n >= 0.3 && sat / n <= 4) for (const p of comp) bg[p] = 1;
   }
   for (let p = 0; p < W * H; p++) {
     const i = p * 4;
@@ -183,7 +215,9 @@ function cropTo512(cv, px, W, [x0, x1], [ry0, ry1]) {
 
 // Recorta uma imagem com uma ou mais famílias (uma por linha). Devolve as famílias que não deram certo.
 async function importImage(file, fams) {
-  const { cv, px, W, H } = removeBackground(await loadImage(fs.readFileSync(file)));
+  const img = await loadImage(fs.readFileSync(file));
+  const { cv, px, W, H } = removeBackground(img);
+  const keep = fams.some(f => f.some(id => KEEP_WHITE.has(id))) ? removeBackground(img, { flatHoles: false }) : null;
   const rows = fams.length === 1 ? [[0, H - 1]] : bands(rowProfile(px, W, H), fams.length);
   if (rows.length !== fams.length) return fams;
   const failed = [];
@@ -191,7 +225,7 @@ async function importImage(file, fams) {
     const cols = bands(colProfile(px, W, rows[r][0], rows[r][1]), fam.length);
     if (cols.length !== fam.length) { failed.push(fam); return; }
     fam.forEach((id, j) => {
-      const png = cropTo512(cv, px, W, cols[j], rows[r]);
+      const png = keep && KEEP_WHITE.has(id) ? cropTo512(keep.cv, keep.px, W, cols[j], rows[r]) : cropTo512(cv, px, W, cols[j], rows[r]);
       if (!png) return;
       fs.writeFileSync(path.join(OUT, `${id}.webp`), png);
       // uma arte .png antiga do mesmo primal teria prioridade sobre a nova
@@ -247,4 +281,5 @@ async function main() {
   if (missing.length) console.log(`Sem arte ainda: ${missing.map(k => pad(k + 1)).join(', ')}`);
 }
 
-main().catch(err => { console.error(err); process.exit(1); });
+if (require.main === module) main().catch(err => { console.error(err); process.exit(1); });
+module.exports = { removeBackground };
