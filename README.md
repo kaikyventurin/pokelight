@@ -59,7 +59,7 @@ Também existem:
 
 ## Artes das espécies
 
-Cada espécie usa um desenho simples por padrão. Para usar ilustrações próprias, vá em **/painel → Artes das espécies**, escolha a espécie e cole o link direto da imagem (PNG/JPG/WebP, de preferência 512×512 com fundo transparente). A arte passa a aparecer em todas as imagens: ficha, batalhas, aparições, expedições, equipe, caixa, trocas e Códex.
+Cada uma das 300 espécies, e cada evolução, tem uma ilustração vetorial própria desenhada pelo bot (`src/render/art`): corpo, proporções, cores e detalhes de elemento mudam por espécie e por estágio, e os lendários ganham aura. Para trocar por uma arte enviada no repositório, coloque `assets/primais/<id>.png`. Para usar ilustrações por servidor, vá em **/painel → Artes das espécies**, escolha a espécie e cole o link direto da imagem (PNG/JPG/WebP, de preferência 512×512 com fundo transparente). A arte passa a aparecer em todas as imagens: ficha, batalhas, aparições, expedições, equipe, caixa, trocas e Códex.
 
 ## Desenvolvimento
 

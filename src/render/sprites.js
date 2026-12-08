@@ -2,11 +2,11 @@
 // Arte das espécies. Ordem de prioridade:
 // 1) assets/primais/<especie>.png (arte própria enviada no repositório)
 // 2) URL configurada no /painel (arte por servidor)
-// 3) sprite base em assets/sprites (Twemoji, CC-BY 4.0)
+// 3) arte vetorial desenhada pelo próprio bot (src/render/art), uma para cada espécie e evolução
 const fs = require('node:fs');
 const path = require('node:path');
 const { loadImage } = require('@napi-rs/canvas');
-const { SPECIES } = require('../data/species');
+const { renderSpecies } = require('./art');
 
 // SVG renderizado em alta resolução (evita serrilhado ao ampliar)
 const svgBuffer = file => Buffer.from(fs.readFileSync(file, 'utf8').replace('<svg ', '<svg width="512" height="512" '));
@@ -36,9 +36,8 @@ async function speciesImage(speciesId, customUrl) {
   }
   if (!img && customUrl) img = await fromUrl(customUrl).catch(() => null);
   if (!img) {
-    const sp = SPECIES[speciesId];
-    const file = sp && path.join(ROOT, 'sprites', `${emojiCode(sp.emoji)}.svg`);
-    if (file && fs.existsSync(file)) img = await loadImage(svgBuffer(file)).catch(() => null);
+    const png = renderSpecies(speciesId);
+    if (png) img = await loadImage(png).catch(() => null);
   }
   cache.set(key, img);
   return img;

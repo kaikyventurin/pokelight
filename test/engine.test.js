@@ -239,3 +239,22 @@ test('Códex com 300 espécies coerentes', () => {
   const evolved = new Set(list.filter(s => s.evo).map(s => s.evo.to));
   for (const sp of list) if (!['mitico'].includes(sp.rarity) && !sp.starter) assert.ok(placed.has(sp.id) || evolved.has(sp.id), `${sp.id} inalcançável`);
 });
+
+test('arte vetorial própria para cada espécie e evolução', () => {
+  const { createCanvas } = require('@napi-rs/canvas');
+  const { renderSpecies, design, draw } = require('../src/render/art');
+  const { SPECIES: ALL } = require('../src/data/species');
+  const looks = new Set();
+  for (const id of Object.keys(ALL)) {
+    const png = renderSpecies(id);
+    assert.ok(png && png.length > 8000, `${id} sem arte`);
+    const c = createCanvas(512, 512); const x = c.getContext('2d'); draw(x, ALL[id]);
+    const px = x.getImageData(0, 0, 512, 512).data; let filled = 0;
+    for (let i = 3; i < px.length; i += 16) if (px[i] > 40) filled++;
+    assert.ok(filled > 2500, `${id} arte vazia (${filled})`);
+    const d = design(ALL[id]);
+    looks.add(`${d.arch}|${JSON.stringify(d.f)}|${d.skin}|${d.st}`);
+  }
+  // nenhuma evolução repete exatamente o desenho de outra espécie
+  assert.strictEqual(looks.size, Object.keys(ALL).length);
+});
