@@ -25,7 +25,7 @@ const { isSleeping } = require('../engine/care');
 const newId = () => crypto.randomBytes(6).toString('hex');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // pausa entre a ação do primeiro lado e a do segundo, para o turno ser lido em duas partes
-const FRAME_MS = Number(process.env.BATTLE_FRAME_MS ?? 1600);
+const FRAME_MS = Number(process.env.BATTLE_FRAME_MS ?? 1300);
 
 // Bônus de XP por tipo de batalha: selvagem 1×, treinadores 1,5×, Torre 1,5×, ginásio 1,75× e Liga 2×.
 function battleBonus(kind, ctx = {}) {
@@ -40,8 +40,38 @@ async function activeBattleOf(guildId, userId) {
   return Battle.findOne({ guildId, users: userId, active: true });
 }
 
+// Sai de uma batalha selvagem em andamento (o jogador foi enfrentar outro primal): o selvagem é liberado,
+// os primais guardam o PV/XP que tinham e a mensagem antiga mostra que a batalha acabou.
+async function leaveWild(doc, client) {
+  const st = doc.state;
+  st.over = true; st.winner = null; st.endReason = 'run';
+  st.log = [...(st.log || []).slice(-6), '{fugir} Você deixou esta batalha para enfrentar outro primal.'];
+  const res = await Battle.updateOne({ _id: doc._id, active: true }, { $set: { active: false, state: st, updatedAt: new Date() } });
+  if (!res.modifiedCount) return;
+  doc.active = false;
+  const mine = st.sides[0].team;
+  const docs = await Creature.find({ _id: { $in: mine.map(b => b.cid).filter(Boolean) }, ownerId: doc.users[0] });
+  for (const c of docs) {
+    const b = mine.find(x => x.cid === String(c._id));
+    if (!b) continue;
+    creatures.syncFromBattler(c, b);
+    creatures.refreshCare(c);
+    await c.save();
+  }
+  if (doc.context?.spawnId) {
+    const sp = await Spawn.findOneAndUpdate({ _id: doc.context.spawnId, lockedBy: doc.users[0] }, { lockedBy: null, lockedUntil: null }, { new: true }).catch(() => null);
+    if (sp && client) require('./spawner').refreshSpawnMessage(client, sp).catch(() => {});
+  }
+  if (client && doc.channelId && doc.messageId) await editPublic(client, doc, await renderPayload(doc)).catch(() => {});
+}
+
 async function ensureFree(i) {
-  const existing = await activeBattleOf(i.guildId, i.user.id);
+  let existing = await activeBattleOf(i.guildId, i.user.id);
+  // batalha selvagem não prende o jogador: começar outra encerra a anterior (como fugir)
+  if (existing && existing.kind === 'wild') {
+    await leaveWild(existing, i.client);
+    existing = await activeBattleOf(i.guildId, i.user.id);
+  }
   if (existing) {
     throw new UserError('Você já está em uma batalha. Use **/jogar → Retomar batalha** para continuar ou desistir dela.', { title: 'Batalha em andamento', icon: 'batalha' });
   }
@@ -240,6 +270,9 @@ async function renderPayload(doc, { viewerSide = 0, view = 'main', ephemeralCont
 // ── Ações ──
 async function loadFor(i, battleId) {
   const doc = await Battle.findById(battleId);
+  // clique atrasado (toque duplo, ou o botão antigo enquanto o turno ainda aparecia): a batalha acabou de
+  // terminar e a mensagem já mostra o resultado, então o clique é ignorado em vez de virar um erro
+  if (doc && !doc.active && doc.users.includes(i.user.id) && Date.now() - new Date(doc.updatedAt).getTime() < 120_000) return { stale: true };
   if (!doc || !doc.active) throw new UserError('Esta batalha já terminou ou expirou.', { icon: 'relogio' });
   const side = doc.users.indexOf(i.user.id);
   if (side < 0) throw new UserError('Você não participa desta batalha.', { icon: 'cadeado' });
@@ -271,7 +304,8 @@ async function playFrames(show, doc, frames) {
 }
 
 async function act(i, battleId, action, arg, client) {
-  const { doc, side } = await loadFor(i, battleId);
+  const { doc, side, stale } = await loadFor(i, battleId);
+  if (stale) return;
   const st = doc.state;
   if (doc.kind === 'pvp') throw new UserError('Use o botão **Escolher ação** da batalha.');
   // terminou mas não foi encerrada (falha no meio do encerramento): encerra agora
@@ -332,7 +366,8 @@ async function pvpGuard(doc, client) {
 }
 
 async function pvpMenu(i, battleId, client) {
-  const { doc, side } = await loadFor(i, battleId);
+  const { doc, side, stale } = await loadFor(i, battleId);
+  if (stale) return;
   await pvpGuard(doc, client);
   const payload = await pvpControls(doc, side, 'main');
   return i.followUp({ ...payload, flags: ui.V2 | ui.EPHEMERAL });
@@ -357,7 +392,8 @@ async function pvpControls(doc, side, view = 'main', note) {
 const pvpAct = (i, battleId, action, arg, client) => withLock(`battle:${battleId}`, () => pvpActLocked(i, battleId, action, arg, client));
 
 async function pvpActLocked(i, battleId, action, arg, client) {
-  const { doc, side } = await loadFor(i, battleId);
+  const { doc, side, stale } = await loadFor(i, battleId);
+  if (stale) return;
   const st = doc.state;
   await pvpGuard(doc, client);
   if (action === 'view') return ui.send(i, await pvpControls(doc, side, arg));
@@ -381,7 +417,8 @@ async function pvpActLocked(i, battleId, action, arg, client) {
 
 const pvpForfeit = (i, battleId, client) => withLock(`battle:${battleId}`, () => pvpForfeitLocked(i, battleId, client));
 async function pvpForfeitLocked(i, battleId, client) {
-  const { doc, side } = await loadFor(i, battleId);
+  const { doc, side, stale } = await loadFor(i, battleId);
+  if (stale) return;
   const st = doc.state;
   await pvpGuard(doc, client);
   st.over = true; st.winner = 1 - side; st.endReason = 'forfeit';

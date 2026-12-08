@@ -25,7 +25,9 @@ async function handleError(i, err) {
   const known = err instanceof UserError;
   if (!known) console.error(`[Erro] ${i.customId || i.commandName}:`, err);
   const title = known ? err.title : 'Algo deu errado';
-  const message = known ? err.message : 'Ocorreu um erro inesperado. Tente de novo em instantes.';
+  // o código ajuda a descobrir o que houve (aparece também no console do bot)
+  const code = known ? '' : `\n-# Código: ${String(err?.code || err?.name || 'erro').slice(0, 60)}${err?.message ? ` • ${String(err.message).slice(0, 120)}` : ''}`;
+  const message = known ? err.message : `Ocorreu um erro inesperado. Tente de novo em instantes.${code}`;
   const icon = known ? err.icon : 'alerta';
   try {
     // resposta adiada pública de comando: troca o "pensando..." por um aviso só para o jogador
