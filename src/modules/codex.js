@@ -33,35 +33,51 @@ function chain(id) {
   return out;
 }
 
-async function home(i, page = 0, notice) {
+// Índice por raridade: 'all' mostra todas as espécies na ordem do Códex
+const RARITY_KEYS = Object.keys(RARITY);
+const listFor = rar => (RARITY[rar] ? ORDER.filter(id => SPECIES[id].rarity === rar) : ORDER);
+
+async function home(i, page = 0, notice, rar = 'all') {
   const t = await trainers.requireTrainer(i);
   const uid = i.user.id;
-  const pages = Math.ceil(ORDER.length / PER_PAGE);
+  if (!RARITY[rar]) rar = 'all';
+  const list = listFor(rar);
+  const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
   page = Math.max(0, Math.min(pages - 1, Number(page) || 0));
-  const slice = ORDER.slice(page * PER_PAGE, (page + 1) * PER_PAGE);
+  const slice = list.slice(page * PER_PAGE, (page + 1) * PER_PAGE);
   const lines = slice.map(id => {
     const sp = SPECIES[id];
     const caught = t.codex.caught.includes(id); const seen = t.codex.seen.includes(id);
     return `\`#${String(sp.num).padStart(3, '0')}\` ${caught ? e('capsula') : seen ? e('olho') : e('ajuda')} ${seen ? `**${sp.name}** ${typesE(sp.types)}` : '???'}`;
   });
   const claimable = MILESTONES.filter(m => t.codex.caught.length >= m.at && !t.codexRewards.includes(m.at));
+  const got = list.filter(id => t.codex.caught.includes(id)).length;
   return ui.send(i, ui.view(ui.container(
     ui.hero('codex', 'Códex Primal', `${t.codex.caught.length} capturados • ${t.codex.seen.length} vistos • ${ORDER.length} espécies`),
     notice ? ui.text(notice) : null,
+    RARITY[rar] ? ui.text(`### ${e(`r_${rar}`)} ${RARITY[rar].name}\n-# ${got}/${list.length} capturados nesta raridade`) : null,
     ui.text(lines.join('\n')),
     ui.sep(),
     ui.select(`cx:view:${uid}`, 'Abrir o registro de uma espécie', slice.map(id => {
       const sp = SPECIES[id]; const seen = t.codex.seen.includes(id);
       return { label: `#${String(sp.num).padStart(3, '0')} ${seen ? sp.name : '???'}`, value: id, description: seen ? `${typeNames(sp.types)} • ${RARITY[sp.rarity].name}` : 'Ainda não encontrado', icon: t.codex.caught.includes(id) ? 'capsula' : seen ? 'olho' : 'ajuda' };
     })),
-    ui.select(`cx:page:${uid}`, `Página ${page + 1} de ${pages}`, Array.from({ length: pages }, (_, n) => {
-      const ids = ORDER.slice(n * PER_PAGE, (n + 1) * PER_PAGE);
+    ui.select(`cx:rar:${uid}`, 'Índice por raridade', [
+      { label: 'Todas as raridades', value: 'all', description: `${t.codex.caught.length}/${ORDER.length} capturados`, icon: 'codex', default: rar === 'all' },
+      ...RARITY_KEYS.filter(r => listFor(r).length).map(r => {
+        const ids = listFor(r);
+        return { label: RARITY[r].name, value: r, description: `${ids.filter(id => t.codex.caught.includes(id)).length}/${ids.length} capturados`, icon: `r_${r}`, default: rar === r };
+      })
+    ]),
+    pages > 1 ? ui.select(`cx:page:${uid}:${rar}`, `Página ${page + 1} de ${pages}`, Array.from({ length: pages }, (_, n) => {
+      const ids = list.slice(n * PER_PAGE, (n + 1) * PER_PAGE);
       const got = ids.filter(id => t.codex.caught.includes(id)).length;
-      return { label: `#${String(n * PER_PAGE + 1).padStart(3, '0')} a #${String(n * PER_PAGE + ids.length).padStart(3, '0')}`, value: String(n), description: `${got}/${ids.length} capturados`, icon: got === ids.length ? 'sim' : 'codex', default: n === page };
-    })),
+      const num = id => String(SPECIES[id].num).padStart(3, '0');
+      return { label: `#${num(ids[0])} a #${num(ids[ids.length - 1])}`, value: String(n), description: `${got}/${ids.length} capturados`, icon: got === ids.length ? 'sim' : 'codex', default: n === page };
+    })) : null,
     ui.row(
-      ui.btn(`cx:home:${uid}:${page - 1}`, 'Anterior', { icon: 'ant', disabled: page <= 0 }),
-      ui.btn(`cx:home:${uid}:${page + 1}`, 'Próxima', { icon: 'prox', disabled: page >= pages - 1 }),
+      ui.btn(`cx:home:${uid}:${page - 1}:${rar}`, 'Anterior', { icon: 'ant', disabled: page <= 0 }),
+      ui.btn(`cx:home:${uid}:${page + 1}:${rar}`, 'Próxima', { icon: 'prox', disabled: page >= pages - 1 }),
       ui.btn(`cx:rewards:${uid}`, claimable.length ? `Recompensas (${claimable.length})` : 'Recompensas', { style: claimable.length ? 'success' : 'secondary', icon: 'premio' }),
       menuBtn(uid)
     )
@@ -120,8 +136,9 @@ async function rewards(i, claim = false) {
 
 async function component(i, { action, args }) {
   switch (action) {
-    case 'home': return home(i, args[0]);
-    case 'page': return home(i, i.values?.[0]);
+    case 'home': return home(i, args[0], null, args[1]);
+    case 'page': return home(i, i.values?.[0], null, args[0]);
+    case 'rar': return home(i, 0, null, i.values?.[0]);
     case 'view': return view(i, i.values?.[0] || args[0]);
     case 'rewards': return rewards(i);
     case 'claim': return rewards(i, true);

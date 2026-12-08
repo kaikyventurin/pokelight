@@ -1,12 +1,12 @@
 'use strict';
 // Ficha do primal (Central → Cuidar, Equipe ou Caixa) — ficha completa e cuidados: alimentar, dormir, carinho, banho, treino, cura, golpes, itens, apelido e soltura.
 const Creature = require('../models/Creature');
-const { SPECIES } = require('../data/species');
+const { SPECIES, RARITY } = require('../data/species');
 const { MOVES } = require('../data/moves');
 const { TYPES, typeNames } = require('../data/types');
 const { ITEMS } = require('../data/items');
-const { STAT_NAMES, NATURES } = require('../data/world');
-const { learnset } = require('../engine/stats');
+const { STAT_NAMES, NATURES, MAX_LEVEL } = require('../data/world');
+const { learnset, xpForLevel } = require('../engine/stats');
 const { isSleeping, sleepDuration, canAct, clamp, mood, healthLabel } = require('../engine/care');
 const cards = require('../render/cards');
 const ui = require('../util/v2');
@@ -25,6 +25,34 @@ const PET_CD = 20 * MIN;
 const BATH_CD = 3 * 60 * MIN;
 const RECALL_COST = 500;
 const TRAIN_STATS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
+
+// Quando e como o primal evolui, e quanto falta (níveis e XP, ou o item/troca necessários)
+function evolutionInfo(c, t) {
+  const sp = SPECIES[c.speciesId];
+  const lines = [];
+  if (c.level < MAX_LEVEL) {
+    const next = xpForLevel(sp.growth, c.level + 1) - c.xp;
+    lines.push(`${e('xp')} Próximo nível (**${c.level + 1}**): faltam **${fmt(Math.max(0, next))} XP**`);
+  } else lines.push(`${e('xp')} Nível máximo alcançado.`);
+  const evo = sp.evo;
+  if (!evo) { lines.push(`${e('magia')} Forma final: **${sp.name}** não evolui mais.`); return lines; }
+  const to = SPECIES[evo.to].name;
+  const lock = c.evolutionLock ? ` ${e('cadeado')} *(evolução bloqueada em Mais → Liberar evolução)*` : '';
+  if (evo.level) {
+    if (c.level >= evo.level) lines.push(`${e('magia')} Evolui para **${to}** no **Nv. ${evo.level}**: já pode evoluir, basta subir mais um nível.${lock}`);
+    else {
+      const xp = xpForLevel(sp.growth, evo.level) - c.xp;
+      const lv = evo.level - c.level;
+      lines.push(`${e('magia')} Evolui para **${to}** no **Nv. ${evo.level}**: faltam **${lv} ${lv === 1 ? 'nível' : 'níveis'}** (${fmt(Math.max(0, xp))} XP).${lock}`);
+    }
+  } else if (evo.item) {
+    const have = trainers.itemCount(t, evo.item);
+    lines.push(`${itemE(evo.item)} Evolui para **${to}** com **${ITEMS[evo.item].name}**: ${have ? `você tem **${have}**, use em **Usar item**` : 'você ainda não tem esse item'}.${lock}`);
+  } else if (evo.trade) {
+    lines.push(`${e('troca')} Evolui para **${to}** ao ser **trocado** com outro treinador.${lock}`);
+  }
+  return lines;
+}
 
 const cdLeft = (last, cd) => (last ? Math.max(0, new Date(last).getTime() + cd - Date.now()) : 0);
 const when = ms => (ms > 0 ? ts(Date.now() + ms) : '**agora**');
@@ -64,7 +92,8 @@ async function view(i, cid, { notice, files = [], cache } = {}) {
   const m = mood(c.care);
   const where = { party: 'Equipe', box: 'Caixa', daycare: 'Criadouro' }[c.location];
   const info = [
-    `${e('perfil')} Dono: <@${c.ownerId}>  •  ${typeE(sp.types[0])} **${sp.name}** (${typeNames(sp.types)})  •  ${e('caixa')} ${where}`,
+    `${e('perfil')} Dono: <@${c.ownerId}>  •  ${typeE(sp.types[0])} **${sp.name}** (${typeNames(sp.types)})  •  ${e(`r_${sp.rarity}`)} ${RARITY[sp.rarity].name}  •  ${e('caixa')} ${where}`,
+    ...evolutionInfo(c, t),
     `${e('coracao')} Humor: **${m.label}**  •  ${e('estetoscopio')} Saúde: **${healthLabel(c.care)}**${sleeping ? `  •  ${e('dormir')} Acorda ${ts(c.care.sleepingUntil)}` : ''}`,
     `${e('treinar')} Próx. treino: ${when(trainLeft)}  •  ${e('carinho')} Carinho: ${when(petLeft)}  •  ${e('banho')} Banho: ${when(bathLeft)}`,
     c.pendingMoves.length ? `${e('codex')} **${c.pendingMoves.length}** golpe(s) novo(s) esperando para ser aprendido(s)!` : null
