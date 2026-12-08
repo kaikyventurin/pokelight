@@ -18,7 +18,7 @@ const { clearArtCache } = require('../render/sprites');
 const { isAdmin } = require('./common');
 
 const MODULES = {
-  explore: 'Exploração', expedition: 'Expedições', care: 'Cuidados', arena: 'Arenas', league: 'Liga',
+  explore: 'Exploração', expedition: 'Expedições', care: 'Cuidados', arena: 'Ginásios', league: 'Liga',
   pvp: 'Batalhas PvP', trade: 'Trocas', breeding: 'Criadouro', shop: 'Loja e Mercador', tower: 'Torre Primal'
 };
 const MODULE_INFO = {
@@ -267,7 +267,7 @@ async function component(i, { action, args }, client) {
       if (!sp) throw new UserError('Espécie não encontrada.');
       const lvlRaw = String(ui.field(i, 'lvl') || '').trim();
       const shiny = /^s/i.test(String(ui.field(i, 'shiny') || ''));
-      const sp2 = await spawner.spawn(client, i.guildId, i.channelId, { speciesId: sp.id, level: lvlRaw ? clampInt(lvlRaw, 1, 100, 10) : undefined, shiny });
+      const sp2 = await spawner.spawn(client, i.guildId, i.channelId, { speciesId: sp.id, level: lvlRaw ? clampInt(lvlRaw, 1, 120, 10) : undefined, shiny });
       log(client, i.guildId, 'admin', 'Aparição forçada', [`<@${uid}> fez **${sp.name}** aparecer em <#${i.channelId}>.`]);
       return show(i, 'spawn', sp2 ? `${e('brilho')} **${sp.name}** apareceu neste canal!` : `${e('alerta')} Falha ao enviar a aparição aqui.`);
     }
@@ -295,8 +295,8 @@ async function component(i, { action, args }, client) {
       return done('mods', `**${MODULES[k]}** ${cfg.modules[k] ? 'ligado' : 'desligado'}.`, `${cfg.modules[k] ? 'ligou' : 'desligou'} o módulo ${MODULES[k]}.`);
     }
     case 'pvpn': cfg.battle.pvpNormalize = !cfg.battle.pvpNormalize; return done('pvp', 'Regra de nível do PvP atualizada.');
-    case 'pvpm': return numModal(i, 'pvpmm', 'Batalhas PvP', [['size', 'Primais por time (1 a 6)', cfg.battle.pvpTeamSize], ['lvl', 'Nível normalizado (1 a 100)', cfg.battle.pvpLevel]]);
-    case 'pvpmm': cfg.battle.pvpTeamSize = num(i, 'size', 1, 6, cfg.battle.pvpTeamSize); cfg.battle.pvpLevel = num(i, 'lvl', 1, 100, cfg.battle.pvpLevel); return done('pvp', 'PvP atualizado.');
+    case 'pvpm': return numModal(i, 'pvpmm', 'Batalhas PvP', [['size', 'Primais por time (1 a 6)', cfg.battle.pvpTeamSize], ['lvl', 'Nível normalizado (1 a 120)', cfg.battle.pvpLevel]]);
+    case 'pvpmm': cfg.battle.pvpTeamSize = num(i, 'size', 1, 6, cfg.battle.pvpTeamSize); cfg.battle.pvpLevel = num(i, 'lvl', 1, 120, cfg.battle.pvpLevel); return done('pvp', 'PvP atualizado.');
     case 'artpg': return artPage(i, args[0]);
     case 'artsel': return artModal(i, v[0]);
     case 'artm': return setArt(i, args[0], client);

@@ -20,6 +20,8 @@ const SECTIONS = {
     '**Equipe** organiza os 6 que lutam; a **Caixa** guarda o resto. O **Centro de Cura** recupera PV, PP e estados de graça.'
   ]],
   aventura: ['mapa', 'Exploração e expedições', [
+    '**Cidades** — sua cidade depende das insígnias: Vila Pedregal (primais até o Nv. 5), Porto Maresia (12), Centelha (20), Verdelume (28), Forte Bigorna (36), Vale Sussurro (45), Brasárdea (55), Glacéria (65) e Cume da Liga (75; 85 para campeões).',
+    'Só se avança de cidade vencendo o **ginásio** dela. Acima do limite, os primais sobem treinando e batalhando, até o **nível 120**.',
     '**Explorar** — zonas com primais selvagens, treinadores, itens e moedas. Novas zonas abrem com insígnias.',
     '**Expedição** — envie um primal para caçar: volta na hora com moedas, XP, comidas e itens raros (recarga por primal).',
     'Nos canais de aparição, primais selvagens surgem sozinhos: **Batalhar** para enfraquecer e capturar, ou **Lançar cápsula** direto (1 tentativa).'
@@ -28,7 +30,7 @@ const SECTIONS = {
     'Use os **golpes** (verde = super eficaz), a **mochila**, **troque** de primal ou **capture** selvagens.',
     'Elementos têm vantagens: Chama vence Flora, Maré vence Chama, Raio vence Maré e Vento... confira no **Códex**.',
     'Estados: queimado, envenenado, paralisado, adormecido, congelado e confuso. Estados aumentam a chance de captura!',
-    '**Arenas** — 8 líderes em ordem; cada um dá uma insígnia. **Liga** — 4 Elites e o Campeão, sem perder nenhuma.',
+    '**Ginásios** — um por cidade, em ordem; cada um dá uma insígnia e leva você à próxima cidade. **Liga** — 4 Elites e o Campeão, sem perder nenhuma.',
     '**Desafiar** — escolha um treinador para uma batalha PvP com ações secretas e níveis normalizados (configurável).'
   ]],
   torre: ['castelo', 'Torre Primal', [

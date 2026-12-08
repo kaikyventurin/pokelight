@@ -1,6 +1,6 @@
 'use strict';
 // Arenas e Liga (pela central do /jogar) — oito líderes de arena em sequência e a Liga com quatro Elites e o Campeão.
-const { ARENAS, LEAGUE, ZONES } = require('../data/world');
+const { ARENAS, LEAGUE, ZONES, CITIES, cityOf, levelCap } = require('../data/world');
 const { SPECIES } = require('../data/species');
 const { TYPES } = require('../data/types');
 const { generateCreature } = require('../engine/generate');
@@ -38,13 +38,13 @@ async function home(i) {
     const open = unlocked(t, idx);
     const state = has ? `${e('insignia')} ${a.badge} conquistada` : open ? `${e('alvo')} disponível para desafio` : `${e('cadeado')} vença ${ARENAS[idx - 1].leader} antes`;
     return ui.item(
-      `${typeE(a.type)} **${idx + 1}. ${a.leader}** — ${a.title}\n-# ${TYPES[a.type].name} • ${state}`,
+      `${typeE(a.type)} **${CITIES[idx].name}** — ${a.leader}, ${a.title}\n-# ${TYPES[a.type].name} • ${state}`,
       ui.btn(`a:view:${uid}:${a.id}`, has ? 'Revanche' : open ? 'Desafiar' : 'Ver', { style: idx === next ? 'danger' : 'secondary', icon: has ? 'insignia' : open ? 'batalha' : 'cadeado' })
     );
   });
   return ui.send(i, ui.view(ui.container(
-    ui.hero('arena', 'Arenas de Primalis', `${t.badges.length}/8 insígnias${next >= 0 ? ` • próximo: ${ARENAS[next].leader}` : ' • todas conquistadas!'}`, {
-      lines: [`-# Vença em ordem: cada insígnia abre novas zonas para explorar. Com as 8, a **Liga** te espera.`]
+    ui.hero('arena', 'Ginásios de Primalis', `${t.badges.length}/8 insígnias${next >= 0 ? ` • próximo: ${ARENAS[next].leader}` : ' • todas conquistadas!'}`, {
+      lines: [`${e('mapa')} Você está em **${cityOf(t).name}** (primais até o **Nv. ${levelCap(t)}**).${next >= 0 ? ` Vença **${ARENAS[next].leader}** para seguir para **${CITIES[next + 1].name}** (até o Nv. ${CITIES[next + 1].cap}).` : ''}\n-# Cada ginásio fica numa cidade e precisa ser vencido em ordem. Com as 8 insígnias, a **Liga** te espera.`]
     }),
     ui.sep(),
     ...rows,
@@ -64,15 +64,16 @@ async function view(i, arenaId) {
   const a = ARENAS[idx];
   const has = t.badges.includes(a.id);
   const open = unlocked(t, idx);
-  const img = await scenes.leaderCard(a, { heading: `ARENA ${idx + 1}  •  ${a.leader.toUpperCase()}`, badgeWon: has, locked: !open, arts: artMap(cfg) });
+  const img = await scenes.leaderCard(a, { heading: `GINÁSIO ${idx + 1}  •  ${a.leader.toUpperCase()}`, badgeWon: has, locked: !open, arts: artMap(cfg) });
   const uid = i.user.id;
   return ui.send(i, ui.view(ui.container(
-    ui.hero('arena', `Arena de ${a.leader}`, `${a.title} • Arena ${idx + 1} de 8`),
+    ui.hero('arena', `Ginásio de ${CITIES[idx].name}`, `${a.leader}, ${a.title} • ginásio ${idx + 1} de 8`),
     ui.gallery('arena.png'),
     ui.fields([
       ['insignia', 'Prêmio', has ? `revanche: ${fmt(Math.floor(a.money * 0.4))} moedas` : `${a.badge} + ${fmt(a.money)} moedas`],
       [`t_${a.type}`, 'Especialidade', `${TYPES[a.type].name} — leve primais com vantagem de elemento`],
       ['grupo', 'Equipe do líder', `${a.team.length} primais até o nível ${Math.max(...a.team.map(x => x[1]))}`],
+      ['mapa', 'Ao vencer', `você avança para **${CITIES[idx + 1].name}** (primais até o Nv. ${CITIES[idx + 1].cap})`],
       !open ? `${e('cadeado')} Vença **${ARENAS[idx - 1].leader}** primeiro.` : null
     ]),
     ui.text(`-# Na arena não é possível fugir nem capturar. Itens de cura são permitidos.`),
@@ -80,7 +81,7 @@ async function view(i, arenaId) {
     ui.row(
       ui.btn(`a:fight:${uid}:${a.id}`, has ? 'Revanche' : 'Desafiar', { style: 'danger', icon: 'batalha', disabled: !open }),
       ui.btn(`m:center:${uid}`, 'Curar equipe', { icon: 'cura' }),
-      ui.btn(`a:home:${uid}`, 'Arenas', { icon: 'voltar' }),
+      ui.btn(`a:home:${uid}`, 'Ginásios', { icon: 'voltar' }),
       menuBtn(uid)
     )
   ), { files: [ui.file(img, 'arena.png')] }));
@@ -124,7 +125,7 @@ async function leagueHome(i) {
       ui.btn(`a:league:${uid}:${step}`, `Desafiar ${cur.leader}`, { style: 'danger', icon: 'batalha', disabled: !ok }),
       ui.btn(`m:center:${uid}`, 'Curar equipe', { icon: 'cura' }),
       ui.btn(`a:fame:${uid}`, 'Hall da Fama', { icon: 'coroa' }),
-      ui.btn(`a:home:${uid}`, 'Arenas', { icon: 'arena' }),
+      ui.btn(`a:home:${uid}`, 'Ginásios', { icon: 'arena' }),
       menuBtn(uid)
     )
   ), { files: [ui.file(img, 'liga.png')] }));

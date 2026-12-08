@@ -8,7 +8,7 @@ const B = require('../engine/battle');
 const { SPECIES } = require('../data/species');
 const { MOVES } = require('../data/moves');
 const { ITEMS } = require('../data/items');
-const { ZONE, ARENAS, LEAGUE } = require('../data/world');
+const { ZONE, ARENAS, LEAGUE, cityOf, levelCap } = require('../data/world');
 const { effectiveness } = require('../data/types');
 const cards = require('../render/cards');
 const ui = require('../util/v2');
@@ -154,7 +154,7 @@ function headline(doc) {
   const st = doc.state;
   const ctx = doc.context || {};
   if (st.kind === 'pvp') return { icon: 'batalha', title: `${st.sides[0].name} vs ${st.sides[1].name}`, sub: 'Batalha PvP' };
-  if (ctx.arenaId) { const a = ARENAS.find(x => x.id === ctx.arenaId); return { icon: 'arena', title: `Arena — ${a.leader}`, sub: `${a.title} • Insígnia em jogo: ${a.badge}` }; }
+  if (ctx.arenaId) { const a = ARENAS.find(x => x.id === ctx.arenaId); return { icon: 'arena', title: `Ginásio — ${a.leader}`, sub: `${a.title} • Insígnia em jogo: ${a.badge}` }; }
   if (ctx.leagueStep != null) { const l = LEAGUE[ctx.leagueStep]; return { icon: 'liga', title: `Liga — ${l.leader}`, sub: `${l.title} • Desafio ${ctx.leagueStep + 1}/5` }; }
   if (ctx.towerFloor) return { icon: 'castelo', title: `Torre Primal — andar ${ctx.towerFloor}`, sub: st.sides[1].name };
   if (st.kind === 'npc') return { icon: 'batalha', title: `Batalha contra ${st.sides[1].name}`, sub: ZONE[ctx.zone]?.name };
@@ -410,6 +410,7 @@ async function finish(i, doc, client) {
       const a = ARENAS.find(x => x.id === ctx.arenaId);
       t.badges.push(ctx.arenaId);
       lines.push(`${e('insignia')} Você conquistou a **${a.badge}**! (${t.badges.length}/8)`);
+      lines.push(`${e("mapa")} Você seguiu viagem para **${cityOf(t).name}**: agora encontra primais até o **Nv. ${levelCap(t)}**.`);
       log(client, doc.guildId, 'arena', 'Insígnia conquistada', [`<@${t.userId}> derrotou **${a.leader}** e ganhou a **${a.badge}** (${t.badges.length}/8)`]);
     }
     if (ctx.leagueStep != null) {

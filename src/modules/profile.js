@@ -94,7 +94,7 @@ async function view(i, targetId, tab = 'resumo', notice) {
       const sp = SPECIES[c.speciesId];
       const st = creatures.statsOf(c);
       const xp = cards.xpProgress(c);
-      return `\`${n + 1}\` ${typeE(sp.types[0])} **${c.nickname || sp.name}**${c.nickname ? ` (${sp.name})` : ''} • **Nv. ${c.level}** • ${c.hp}/${st.hp} PV${c.level >= 100 ? '' : ` • ${fmt(xp.need - xp.cur)} XP para o Nv. ${c.level + 1}`}${c.shiny ? ` ${e('brilho')}` : ''}`;
+      return `\`${n + 1}\` ${typeE(sp.types[0])} **${c.nickname || sp.name}**${c.nickname ? ` (${sp.name})` : ''} • **Nv. ${c.level}** • ${c.hp}/${st.hp} PV${c.level >= 120 ? '' : ` • ${fmt(xp.need - xp.cur)} XP para o Nv. ${c.level + 1}`}${c.shiny ? ` ${e('brilho')}` : ''}`;
     }).join('\n') || 'A equipe está vazia.'));
   }
 

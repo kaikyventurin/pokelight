@@ -1,6 +1,6 @@
 'use strict';
 const { SPECIES, RARITY } = require('../data/species');
-const { NATURES, STAT_KEYS, ZONES, ZONE, NPC_NAMES, NPC_CLASSES } = require('../data/world');
+const { NATURES, STAT_KEYS, ZONES, ZONE, NPC_NAMES, NPC_CLASSES, MAX_LEVEL } = require('../data/world');
 const { calcStats, defaultMoves, xpForLevel, genderFor } = require('./stats');
 
 const randInt = (a, b, rng = Math.random) => a + Math.floor(rng() * (b - a + 1));
@@ -38,21 +38,48 @@ function generateCreature(speciesId, level, { shinyRate = 512, rng = Math.random
   };
 }
 
-// Escolhe a espécie de uma aparição numa zona
-function pickSpecies(zone, { legendaries = true, rng = Math.random, legendaryMult = 1 } = {}) {
-  const entries = zone.species
-    .filter(id => SPECIES[id] && (legendaries || !['lendario', 'mitico'].includes(SPECIES[id].rarity)))
+// nível mínimo coerente de cada espécie (formas evoluídas não aparecem abaixo do nível em que evoluem)
+const MIN_LEVEL = (() => {
+  const min = Object.fromEntries(Object.keys(SPECIES).map(id => [id, 1]));
+  for (let pass = 0; pass < 4; pass++) {
+    for (const sp of Object.values(SPECIES)) {
+      if (!sp.evo?.to || !min[sp.evo.to]) continue;
+      const need = sp.evo.level ? sp.evo.level : min[sp.id] + 15;
+      min[sp.evo.to] = Math.max(min[sp.evo.to], need, min[sp.id]);
+    }
+  }
+  for (const sp of Object.values(SPECIES)) if (['lendario', 'mitico'].includes(sp.rarity)) min[sp.id] = Math.max(min[sp.id], 50);
+  return min;
+})();
+
+// Escolhe a espécie de uma aparição numa zona (cap = nível máximo permitido pela cidade do jogador)
+function pickSpecies(zone, { legendaries = true, rng = Math.random, legendaryMult = 1, cap = MAX_LEVEL } = {}) {
+  const ok = id => SPECIES[id] && (legendaries || !['lendario', 'mitico'].includes(SPECIES[id].rarity));
+  const fits = zone.species.filter(id => ok(id) && MIN_LEVEL[id] <= cap);
+  // se nada da zona cabe no limite, usa as formas iniciais dela
+  const list = fits.length ? fits : zone.species.filter(id => ok(id) && !Object.values(SPECIES).some(o => o.evo?.to === id));
+  const entries = (list.length ? list : zone.species.filter(ok))
     .map(id => [id, RARITY[SPECIES[id].rarity].weight * (SPECIES[id].rarity === 'lendario' ? legendaryMult : 1)]);
   return weighted(entries, rng);
 }
 
-function levelFor(zone, speciesId, rng = Math.random) {
+function levelFor(zone, speciesId, rng = Math.random, cap = MAX_LEVEL) {
   const [a, b] = zone.levels;
-  let lvl = randInt(a, b, rng);
-  if (['lendario', 'mitico'].includes(SPECIES[speciesId].rarity)) lvl = Math.max(lvl, 50);
+  const hi = Math.max(1, Math.min(b, cap));
+  const lo = Math.min(a, hi);
+  let lvl = randInt(lo, hi, rng);
   // garante coerência com a evolução (ex.: forma final não aparece em nível baixo)
-  for (const sp of Object.values(SPECIES)) if (sp.evo?.to === speciesId && sp.evo.level) lvl = Math.max(lvl, sp.evo.level);
-  return Math.min(100, lvl);
+  lvl = Math.max(lvl, MIN_LEVEL[speciesId] || 1);
+  return Math.min(MAX_LEVEL, cap, lvl);
+}
+
+// Ajusta um primal ao limite da cidade (aparições do canal são compartilhadas por todos):
+// mantém espécie, genes, temperamento, gênero e brilho, e recalcula nível, atributos e golpes.
+function fitToCap(creature, cap) {
+  if (!creature || creature.level <= cap) return creature;
+  const level = Math.max(1, cap);
+  const stats = calcStats(creature.speciesId, level, creature.genes, creature.training || {}, creature.nature);
+  return { ...creature, level, xp: xpForLevel(SPECIES[creature.speciesId].growth, level), moves: defaultMoves(creature.speciesId, level), hp: stats.hp, status: null };
 }
 
 // Zona aleatória para canais em modo automático (favorece zonas iniciais)
@@ -63,7 +90,7 @@ function autoZone(rng = Math.random) {
 function wildFor(zoneId, opts = {}) {
   const zone = ZONE[zoneId] || autoZone(opts.rng);
   const speciesId = opts.speciesId || pickSpecies(zone, opts);
-  const level = opts.level || levelFor(zone, speciesId, opts.rng);
+  const level = opts.level || levelFor(zone, speciesId, opts.rng, opts.cap);
   return { zone: zone.id, creature: generateCreature(speciesId, level, opts) };
 }
 
@@ -79,4 +106,4 @@ function randomTrainer(zone, rng = Math.random) {
   return { name, team, money, items: { pocao: zone.badges >= 2 ? 1 : 0, super_pocao: zone.badges >= 5 ? 1 : 0 } };
 }
 
-module.exports = { randInt, pick, weighted, randomGenes, randomNature, generateCreature, pickSpecies, levelFor, autoZone, wildFor, randomTrainer };
+module.exports = { randInt, pick, weighted, randomGenes, randomNature, generateCreature, pickSpecies, levelFor, fitToCap, MIN_LEVEL, autoZone, wildFor, randomTrainer };

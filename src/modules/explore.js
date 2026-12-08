@@ -1,6 +1,6 @@
 'use strict';
 // Exploração (pela central do /jogar) — viaje pelas zonas: encontre primais selvagens, treinadores, itens e moedas.
-const { ZONES, ZONE } = require('../data/world');
+const { ZONES, ZONE, levelCap, cityOf } = require('../data/world');
 const { ITEMS } = require('../data/items');
 const { SPECIES } = require('../data/species');
 const { wildFor, randomTrainer, weighted, randInt } = require('../engine/generate');
@@ -30,11 +30,12 @@ async function home(i, notice) {
   const img = await scenes.zonesCard(t.badges.length, { title: 'EXPLORAR' });
   const cd = t.cooldowns?.explore ? new Date(t.cooldowns.explore).getTime() - Date.now() : 0;
   return ui.send(i, ui.view(ui.container(
-    ui.hero('explorar', 'Explorar Primalis', `${t.badges.length}/8 insígnias • novas zonas abrem com insígnias`),
+    ui.hero('explorar', 'Explorar Primalis', `${cityOf(t).name} • primais até o Nv. ${levelCap(t)} • ${t.badges.length}/8 insígnias`),
     notice ? ui.text(notice) : null,
     ui.gallery('mapa.png'),
     ui.text([
       `Em cada exploração você pode encontrar **primais selvagens** para capturar, **treinadores** para batalhar, **itens** ou **moedas**.`,
+      `-# ${e('cadeado')} Em **${cityOf(t).name}** os selvagens vêm até o **Nv. ${levelCap(t)}**. Vença o ginásio da cidade para avançar e encontrar primais mais fortes.`,
       cd > 0 ? `${e('relogio')} Você pode explorar de novo ${ts(Date.now() + cd)}.` : `${e('sim')} Pronto para explorar!`
     ].join('\n')),
     ui.select(`x:go:${uid}`, 'Escolha a zona para explorar', zoneOptions(t)),
@@ -65,7 +66,7 @@ async function go(i, zoneId) {
   const roll = Math.random() * 100;
 
   if (roll < 64) {
-    const { creature } = wildFor(zone.id, { shinyRate: cfg.spawn.shinyRate, legendaries: cfg.spawn.legendaries, legendaryMult: cfg.spawn.legendaryMult });
+    const { creature } = wildFor(zone.id, { cap: levelCap(t), shinyRate: cfg.spawn.shinyRate, legendaries: cfg.spawn.legendaries, legendaryMult: cfg.spawn.legendaryMult });
     const doc = await battles.startWild(i, { creature, zone: zone.id, source: 'explore' });
     return battles.present(i, doc);
   }

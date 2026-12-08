@@ -22,11 +22,12 @@ Também existem:
 | Início | `/jogar` sem conta | Escolha do primal inicial com itens e moedas para começar |
 | Primais e cuidados | Equipe, Cuidar, Centro de Cura | Ficha com imagem, fome, energia, felicidade e saúde que mudam com o tempo. Alimentar, dormir, carinho, banho, treino por atributo, cura, golpes novos e antigos, itens, apelido, favoritar, travar evolução e soltar |
 | Armazenamento | Caixa | Páginas de 30 primais com imagem em grade, guardar e retirar vários de uma vez, nomear caixas |
+| Cidades | (automático) | 9 cidades, uma por insígnia. Cada uma limita o nível dos primais que aparecem para o jogador (5, 12, 20, 28, 36, 45, 55, 65 e 75; 85 após vencer a Liga), inclusive nas aparições do canal. Acima disso, só treinando e batalhando até o nível 120 |
 | Exploração | Explorar | 9 zonas abertas por insígnias, com primais selvagens, treinadores, itens e moedas |
 | Expedições | Expedição | Caçada com resultado imediato (moedas, XP, comidas e itens raros), recarga por primal e chance de encontrar um selvagem |
 | Aparições | (automático no canal) | Primais surgem nos canais configurados, por tempo e por atividade no chat. É possível batalhar ou lançar cápsula direto |
 | Batalhas | (botões) | Turnos com 16 elementos, estados, críticos, troca de primal, itens, captura e fuga. A imagem atualiza a cada turno |
-| Arenas e Liga | Arenas, Liga | 8 líderes em ordem, 4 Elites e o Campeão, Hall da Fama e cargo de campeão opcional |
+| Ginásios e Liga | Ginásios, Liga | 8 ginásios em ordem, um por cidade (vencer leva à próxima cidade), 4 Elites e o Campeão, Hall da Fama e cargo de campeão opcional |
 | Torre Primal | Torre | Andares com treinadores cada vez mais fortes. Vencer sobe um andar e perder recomeça do 1. Recordes dão XP, a cada 5 andares há prêmio extra e a cada 10 um Guardião. Ranking de recordes |
 | PvP | Desafiar | Escolha o oponente na lista. O desafio aparece no canal, com ações escolhidas em segredo e níveis normalizados (configurável) |
 | Trocas | Trocar | Escolha o treinador na lista. Mesa de troca com primais e moedas, confirmação dupla e evolução por troca |

@@ -1,7 +1,7 @@
 'use strict';
 // Expedição (pela central do /jogar) — envia um primal para caçar recursos numa zona (resultado imediato, recarga por primal).
 const Spawn = require('../models/Spawn');
-const { ZONES, ZONE } = require('../data/world');
+const { ZONES, ZONE, levelCap } = require('../data/world');
 const { ITEMS } = require('../data/items');
 const { SPECIES } = require('../data/species');
 const { wildFor, weighted, randInt } = require('../engine/generate');
@@ -134,7 +134,7 @@ async function go(i, cid, zoneId, client) {
   // encontro: um selvagem seguiu o primal
   let encounter = null; let spawn = null;
   if (!injured && Math.random() < 0.12) {
-    encounter = wildFor(zone.id, { shinyRate: cfg.spawn.shinyRate, legendaries: false }).creature;
+    encounter = wildFor(zone.id, { cap: levelCap(t), shinyRate: cfg.spawn.shinyRate, legendaries: false }).creature;
     spawn = await Spawn.create({ guildId: i.guildId, channelId: i.channelId, private: true, zone: zone.id, creature: encounter, lockedBy: i.user.id, lockedUntil: new Date(Date.now() + 15 * 60_000), expiresAt: new Date(Date.now() + 15 * 60_000) });
   }
   await Promise.all([c.save(), t.save()]);

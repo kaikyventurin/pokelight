@@ -189,3 +189,33 @@ test('nível de treinador, conquistas e missões', () => {
   journey.roll(t2, { modules: { explore: false, expedition: false, care: false, breeding: false } }, now);
   for (const id of t2.missions.daily) assert.ok(!['exp', 'expd', 'care', 'egg'].includes(id));
 });
+
+test('limite de nível por cidade', () => {
+  const { CITIES, levelCap, cityOf, MAX_LEVEL } = require('../src/data/world');
+  const { fitToCap, MIN_LEVEL } = require('../src/engine/generate');
+  const { MAX_LEVEL: STAT_MAX } = require('../src/engine/stats');
+  assert.strictEqual(MAX_LEVEL, 120);
+  assert.strictEqual(STAT_MAX, 120);
+  assert.strictEqual(cityOf({ badges: [] }).id, 'c1');
+  assert.strictEqual(levelCap({ badges: ['a1', 'a2'] }), 20);
+  assert.strictEqual(cityOf({ badges: Array(8).fill('x') }).id, 'c9');
+  for (let n = 1; n < CITIES.length; n++) assert.ok(CITIES[n].cap > CITIES[n - 1].cap);
+  // selvagens respeitam o limite em todas as zonas
+  for (const z of ZONES) {
+    for (const cap of [5, 12, 20, 36]) {
+      for (let k = 0; k < 40; k++) {
+        const { creature } = wildFor(z.id, { cap, legendaries: true });
+        assert.ok(creature.level <= cap, `${z.id}: ${creature.speciesId} Nv. ${creature.level} > ${cap}`);
+      }
+    }
+  }
+  // ajuste ao limite preserva espécie, genes e brilho
+  const big = generateCreature('fagulho', 40, { shiny: true });
+  const fit = fitToCap(big, 5);
+  assert.strictEqual(fit.level, 5);
+  assert.strictEqual(fit.speciesId, 'fagulho');
+  assert.deepStrictEqual(fit.genes, big.genes);
+  assert.ok(fit.shiny && fit.hp < big.hp && fit.moves.length >= 1);
+  assert.strictEqual(fitToCap(big, 60), big);
+  assert.ok(Object.values(MIN_LEVEL).every(v => v >= 1 && v <= 120));
+});

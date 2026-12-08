@@ -14,6 +14,7 @@ const creatures = require('../services/creatures');
 const battles = require('../services/battles');
 const { menuBtn, creatureOptions, line, trainerSummary } = require('./common');
 const journey = require('../services/journey');
+const { cityOf, levelCap } = require('../data/world');
 const pfImg = require('../render/profile');
 
 async function home(i) {
@@ -49,13 +50,14 @@ async function home(i) {
   ].filter(Boolean).map(o => ({ ...o, value: o.value.replaceAll('{u}', uid) }));
 
   const body = [
-    ui.hero('home', 'Central do treinador', `${t.name} • Nível ${lv.level} de treinador`, {
+    ui.hero('home', 'Central do treinador', `${t.name} • Nível ${lv.level} de treinador • ${cityOf(t).name}`, {
       thumb: 'attachment://avatar.png',
       lines: [
         ui.fields([
           ['moedas', 'Moedas', fmt(t.money)],
           ['insignia', 'Insígnias', `${t.badges.length}/8${t.leagueWins ? `  •  ${e('coroa')} Campeão ${t.leagueWins}×` : ''}`],
-          ['codex', 'Códex', `${t.codex.caught.length}/${Object.keys(SPECIES).length} espécies`]
+          ['codex', 'Códex', `${t.codex.caught.length}/${Object.keys(SPECIES).length} espécies`],
+          ['mapa', 'Cidade', `${cityOf(t).name} • primais até o Nv. ${levelCap(t)}`]
         ]),
         lead ? `${e('pata')} Parceiro: ${line(lead)}` : null
       ]
@@ -67,7 +69,7 @@ async function home(i) {
     ui.row(
       ui.btn(`x:home:${uid}`, 'Explorar', { style: 'primary', icon: 'explorar' }),
       ui.btn(`ex:home:${uid}`, 'Expedição', { style: 'primary', icon: 'acampamento' }),
-      ui.btn(`a:home:${uid}`, 'Arenas', { icon: 'arena' }),
+      ui.btn(`a:home:${uid}`, 'Ginásios', { icon: 'arena' }),
       ui.btn(`a:leaguehome:${uid}`, 'Liga', { icon: 'liga' }),
       ui.btn(`tw:home:${uid}`, 'Torre', { icon: 'castelo' })
     ),

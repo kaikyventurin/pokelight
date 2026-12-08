@@ -83,7 +83,27 @@ const LEAGUE = [
     team: [['tempestor', 68], ['kitsunar', 68], ['tsunarca', 69], ['silvarok', 69], ['colossomo', 70], ['wyrmaro', 72]], quote: 'Chegou até aqui... Mostre por que merece o título!' }
 ];
 
+// ── Cidades ──
+// A cidade do jogador é definida pelas insígnias: sem insígnias está na 1ª, com 1 na 2ª, e assim por diante.
+// Só se avança vencendo o ginásio da cidade atual. "cap" é o nível máximo dos primais que aparecem para ele
+// (selvagens, aparições no canal e ovos misteriosos); acima disso, só treinando e batalhando (até o nível 120).
+const CITIES = [
+  { id: 'c1', name: 'Vila Pedregal', cap: 5, desc: 'Vilarejo de casas de pedra ao pé da serra, onde toda jornada começa.' },
+  { id: 'c2', name: 'Porto Maresia', cap: 12, desc: 'Cais movimentado, cheiro de sal e barcos chegando de todo canto.' },
+  { id: 'c3', name: 'Centelha', cap: 20, desc: 'Cidade de oficinas e torres de cobre que zumbem com eletricidade.' },
+  { id: 'c4', name: 'Verdelume', cap: 28, desc: 'Ruas suspensas entre árvores gigantes iluminadas por vagalumes.' },
+  { id: 'c5', name: 'Forte Bigorna', cap: 36, desc: 'Antiga fortaleza de ferreiros e lutadores, com arenas em cada praça.' },
+  { id: 'c6', name: 'Vale Sussurro', cap: 45, desc: 'Vila envolta em névoa, cheia de lanternas e histórias de fantasmas.' },
+  { id: 'c7', name: 'Brasárdea', cap: 55, desc: 'Cidade forjada na encosta do vulcão, de telhados vermelhos e fontes termais.' },
+  { id: 'c8', name: 'Glacéria', cap: 65, desc: 'Cidadela de gelo eterno onde a aurora dança todas as noites.' },
+  { id: 'c9', name: 'Cume da Liga', cap: 75, desc: 'O topo do continente. Aqui só chegam os treinadores com as 8 insígnias.' }
+];
+const CHAMPION_CAP = 85;
+const MAX_LEVEL = 120;
+const cityOf = t => CITIES[Math.min(CITIES.length - 1, t?.badges?.length || 0)];
+const levelCap = t => (t?.leagueWins ? CHAMPION_CAP : cityOf(t).cap);
+
 const NPC_NAMES = ['Lia', 'Caio', 'Bruno', 'Duda', 'Rafa', 'Nina', 'Teo', 'Bia', 'Leo', 'Malu', 'Davi', 'Iara', 'Gael', 'Lara', 'Enzo', 'Cléo'];
 const NPC_CLASSES = ['Aventureira', 'Pescador', 'Montanhista', 'Estudante', 'Domadora', 'Explorador', 'Mística', 'Lutador', 'Colecionador', 'Guarda-florestal'];
 
-module.exports = { STAT_KEYS, STAT_NAMES, NATURES, ZONES, ZONE, ARENAS, LEAGUE, NPC_NAMES, NPC_CLASSES };
+module.exports = { STAT_KEYS, STAT_NAMES, NATURES, ZONES, ZONE, ARENAS, LEAGUE, CITIES, CHAMPION_CAP, MAX_LEVEL, cityOf, levelCap, NPC_NAMES, NPC_CLASSES };

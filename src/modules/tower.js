@@ -31,7 +31,7 @@ const MIN_LEVEL = (() => {
 const POOL = Object.values(SPECIES).filter(sp => !['lendario', 'mitico'].includes(sp.rarity)).map(sp => sp.id);
 
 const isBoss = f => f % 10 === 0;
-const floorLevel = f => Math.min(100, 3 + f * 3 + (isBoss(f) ? 3 : 0));
+const floorLevel = f => Math.min(120, 3 + f * 3 + (isBoss(f) ? 3 : 0));
 const floorSize = f => Math.min(6, 1 + Math.floor((f - 1) / 3) + (isBoss(f) ? 1 : 0));
 const floorZone = f => ZONES[Math.min(ZONES.length - 1, Math.floor(f / 4))].id;
 

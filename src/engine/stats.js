@@ -3,7 +3,7 @@ const { SPECIES } = require('../data/species');
 const { MOVES } = require('../data/moves');
 const { NATURES, STAT_KEYS } = require('../data/world');
 
-const MAX_LEVEL = 100;
+const { MAX_LEVEL } = require('../data/world');
 const GROWTH = {
   rapido: n => Math.floor(0.8 * n ** 3),
   medio: n => n ** 3,
