@@ -1,0 +1,65 @@
+'use strict';
+// Guia do jogo por seções (Central → Como jogar).
+const ui = require('../util/v2');
+const { e } = require('../util/emojis');
+
+const SECTIONS = {
+  inicio: ['broto', 'Primeiros passos', [
+    '**/jogar** (ou **p!jogar**) é a porta de entrada: na primeira vez você escolhe seu primal inicial e recebe itens para começar.',
+    'Depois disso, o mesmo comando abre a **central do treinador**, com um botão para cada sistema do jogo.',
+    '**/perfil** (ou **p!perfil @alguém**) — seu nível de treinador, dinheiro, capturas, equipe, conquistas e missões. **/ping** mostra a latência do bot.',
+    '**Missões** — 3 diárias e 1 semanal, com moedas, itens e XP de treinador. **Conquistas** têm vários níveis e também dão prêmios.',
+    '**Diário** — recompensa diária; manter a sequência por 7 dias rende prêmios maiores.',
+    'Tudo acontece por botões e menus, e as imagens se atualizam a cada ação.'
+  ]],
+  primais: ['pata', 'Primais e cuidados', [
+    '**Cuidar** — ficha completa: atributos, golpes, humor, fome, energia, felicidade e saúde.',
+    'Fome e felicidade **caem com o tempo**. Alimente, dê carinho, banho e deixe dormir para recuperar energia.',
+    'Primais felizes ganham **mais XP**, treinam melhor e podem **aguentar um golpe fatal** por você. Famintos rendem menos.',
+    '**Treinar** dá XP e pontos de treino no atributo escolhido. Saúde baixa? Use um **Remédio Herbal**.',
+    '**Equipe** organiza os 6 que lutam; a **Caixa** guarda o resto. O **Centro de Cura** recupera PV, PP e estados de graça.'
+  ]],
+  aventura: ['mapa', 'Exploração e expedições', [
+    '**Explorar** — zonas com primais selvagens, treinadores, itens e moedas. Novas zonas abrem com insígnias.',
+    '**Expedição** — envie um primal para caçar: volta na hora com moedas, XP, comidas e itens raros (recarga por primal).',
+    'Nos canais de aparição, primais selvagens surgem sozinhos: **Batalhar** para enfraquecer e capturar, ou **Lançar cápsula** direto (1 tentativa).'
+  ]],
+  batalha: ['batalha', 'Batalhas', [
+    'Use os **golpes** (verde = super eficaz), a **mochila**, **troque** de primal ou **capture** selvagens.',
+    'Elementos têm vantagens: Chama vence Flora, Maré vence Chama, Raio vence Maré e Vento... confira no **Códex**.',
+    'Estados: queimado, envenenado, paralisado, adormecido, congelado e confuso. Estados aumentam a chance de captura!',
+    '**Arenas** — 8 líderes em ordem; cada um dá uma insígnia. **Liga** — 4 Elites e o Campeão, sem perder nenhuma.',
+    '**Desafiar** — escolha um treinador para uma batalha PvP com ações secretas e níveis normalizados (configurável).'
+  ]],
+  social: ['grupo', 'Trocas, criadouro e perfil', [
+    '**Trocar** — escolha um treinador e troque primais e moedas com segurança. Algumas espécies **evoluem ao serem trocadas**.',
+    '**Criadouro** — deixe um macho e uma fêmea do mesmo grupo de ovo para conseguir ovos com genes herdados.',
+    '**Perfil** — abas de Resumo, Equipe, Conquistas e Missões, além de personalizar pele, cabelo, roupa, acessório, tema e título. **Ver treinador** mostra o perfil de outra pessoa.',
+    'O **nível de treinador** sobe com tudo o que você faz: capturas, vitórias, expedições, cuidados, evoluções, insígnias, Códex, missões e conquistas.',
+    'No **Perfil** também dá para **excluir a conta** e recomeçar do zero.'
+  ]],
+  itens: ['mochila', 'Itens e loja', [
+    '**Loja** — compre cápsulas, poções, comidas e cristais. **Vender** devolve metade do preço.',
+    '**Mochila** — use itens nos primais: comidas, curas, **cristais de evolução**, Fruto Ancestral (+1 nível), Essência Genética e mais.',
+    '**Códex** — registre espécies e colete recompensas a cada marco de capturas.'
+  ]]
+};
+
+function view(i, key = 'inicio') {
+  const [icon, title, lines] = SECTIONS[key] || SECTIONS.inicio;
+  const uid = i.user.id;
+  return ui.send(i, ui.view(ui.container(
+    ui.header('ajuda', 'Guia de Primalis', 'Um RPG de criaturas elementais'),
+    ui.text(`### ${e(icon)} ${title}\n${lines.map(l => `${e('brilhinho')} ${l}`).join('\n')}`),
+    ui.sep(),
+    ui.select(`h:sec:${uid}`, 'Escolha um assunto', Object.entries(SECTIONS).map(([k, [ic, t]]) => ({ label: t, value: k, icon: ic, default: k === key }))),
+    ui.row(ui.btn(`m:home:${uid}`, 'Abrir menu', { style: 'primary', icon: 'home' }))
+  ), { ephemeral: true }));
+}
+
+async function component(i, { action }) {
+  if (action === 'home') return view(i);
+  if (action === 'sec') return view(i, i.values?.[0]);
+}
+
+module.exports = { ns: 'h', component };

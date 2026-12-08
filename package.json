@@ -1,0 +1,23 @@
+{
+  "name": "primalis-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Primalis — RPG de criaturas para Discord: captura, batalhas, cuidados, expedições, arenas, liga, trocas e criação. Components V2 + imagens geradas.",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "deploy": "node src/deploy.js",
+    "check": "node scripts/check.js",
+    "preview": "node scripts/preview.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^0.1.80",
+    "discord.js": "14.26.4",
+    "dotenv": "16.6.1",
+    "mongoose": "8.24.0"
+  }
+}

@@ -1,0 +1,191 @@
+'use strict';
+// Testes do motor do jogo (sem Discord e sem banco). Rode com: npm test
+const test = require('node:test');
+const assert = require('node:assert');
+const { execFileSync } = require('node:child_process');
+const path = require('node:path');
+const B = require('../src/engine/battle');
+const { generateCreature, wildFor, randomTrainer } = require('../src/engine/generate');
+const { tick, isSleeping, sleepDuration, canAct } = require('../src/engine/care');
+const { xpForLevel, calcStats, defaultMoves, evolutionFor } = require('../src/engine/stats');
+const { captureChance } = require('../src/engine/capture');
+const { effectiveness } = require('../src/data/types');
+const { ITEMS } = require('../src/data/items');
+const { SPECIES } = require('../src/data/species');
+const { ZONES } = require('../src/data/world');
+
+function seeded(seed = 42) { return () => ((seed = (seed * 16807) % 2147483647) / 2147483647); }
+function battle(kind = 'wild', a = 'fagulho', b = 'roedin') {
+  return B.createBattle({
+    id: 't', kind,
+    sides: [
+      { id: 'p', name: 'Jogador', team: [B.makeBattler(generateCreature(a, 30))] },
+      { id: 'w', name: 'Selvagem', ai: kind !== 'pvp', team: [B.makeBattler(generateCreature(b, 10), { fullHeal: true })] }
+    ]
+  });
+}
+
+test('verificação estática do projeto passa', () => {
+  execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'check.js')], { stdio: 'pipe' });
+});
+
+test('tabela de tipos: vantagens e imunidades', () => {
+  assert.strictEqual(effectiveness('chama', ['flora']), 2);
+  assert.strictEqual(effectiveness('mare', ['chama', 'terra']), 4);
+  assert.strictEqual(effectiveness('raio', ['terra']), 0);
+  assert.strictEqual(effectiveness('neutro', ['neutro']), 1);
+});
+
+test('XP cresce com o nível e atributos são positivos', () => {
+  for (const g of ['rapido', 'medio', 'medio_lento', 'lento']) {
+    for (let l = 2; l < 100; l++) assert.ok(xpForLevel(g, l + 1) > xpForLevel(g, l), `${g} ${l}`);
+  }
+  for (const id of Object.keys(SPECIES)) {
+    const s = calcStats(id, 50, {}, {}, 'equilibrado');
+    for (const v of Object.values(s)) assert.ok(v > 0);
+    assert.ok(defaultMoves(id, 50).length >= 1, id);
+  }
+});
+
+test('evolução por nível, item e troca', () => {
+  assert.strictEqual(evolutionFor('fagulho', { level: 16 }), 'labareon');
+  assert.strictEqual(evolutionFor('fagulho', { level: 15 }), null);
+  assert.strictEqual(evolutionFor('florinha', { item: 'cristal_solar' }), 'petalis');
+  assert.strictEqual(evolutionFor('hipnoz', { trade: true }), 'oraculon');
+});
+
+test('batalha selvagem termina com vencedor e o selvagem nunca recebe XP', () => {
+  const rng = seeded(7);
+  const st = battle();
+  for (let n = 0; n < 100 && !st.over; n++) {
+    if (st.needSwitch[0]) { B.submit(st, 0, { type: 'switch', index: 0 }); continue; }
+    const idx = st.sides[0].team[0].moves.findIndex(m => m.pp > 0);
+    B.submit(st, 0, { type: 'move', index: idx });
+    B.autoAI(st, rng);
+    B.resolveTurn(st, rng);
+  }
+  assert.ok(st.over, 'a batalha deveria terminar');
+  assert.ok([0, 1].includes(st.winner));
+  assert.strictEqual(st.sides[1].team[0].xpGained, 0);
+});
+
+test('cápsula mestra sempre captura', () => {
+  const st = battle();
+  B.submit(st, 0, { type: 'capture', item: 'capsula_mestra' });
+  B.autoAI(st);
+  B.resolveTurn(st);
+  assert.ok(st.over);
+  assert.strictEqual(st.endReason, 'capture');
+});
+
+test('captura fica mais fácil com PV baixo e estado', () => {
+  const target = B.makeBattler(generateCreature('roedin', 10), { fullHeal: true });
+  const full = captureChance(target, ITEMS.capsula, { rng: () => 0.99 }).chance;
+  target.hp = 1; target.status = 'sleep';
+  const weak = captureChance(target, ITEMS.capsula, { rng: () => 0.99 }).chance;
+  assert.ok(weak > full);
+});
+
+test('não pode fugir nem capturar contra treinador', () => {
+  const st = battle('npc');
+  assert.throws(() => B.submit(st, 0, { type: 'run' }));
+  assert.throws(() => B.submit(st, 0, { type: 'capture', item: 'capsula' }));
+});
+
+test('PvP espera as duas ações antes de resolver', () => {
+  const st = battle('pvp');
+  B.submit(st, 0, { type: 'move', index: 0 });
+  assert.strictEqual(B.ready(st), false);
+  B.submit(st, 1, { type: 'move', index: 0 });
+  assert.strictEqual(B.ready(st), true);
+  B.resolveTurn(st);
+  assert.strictEqual(st.turn, 2);
+});
+
+test('cuidados: fome cai, sono recupera energia', () => {
+  const H = 3600_000; const now = Date.now();
+  const base = { hunger: 80, energy: 20, happiness: 70, health: 100, updatedAt: new Date(now - 2 * H), sleepingUntil: null };
+  const awake = tick(base, now);
+  assert.ok(awake.hunger < 80);
+  const slept = tick({ ...base, sleepingUntil: new Date(now + H) }, now);
+  assert.ok(slept.energy > awake.energy);
+  assert.ok(isSleeping({ sleepingUntil: new Date(now + 1000) }, now));
+  assert.ok(sleepDuration({ energy: 0 }) <= 2 * H);
+  assert.match(canAct({ ...awake, energy: 5 }, { energy: 20 }), /cansado/);
+});
+
+test('aparições e treinadores respeitam a zona', () => {
+  for (const z of ZONES) {
+    for (let n = 0; n < 20; n++) {
+      const { zone, creature } = wildFor(z.id, { shinyRate: 512 });
+      assert.strictEqual(zone, z.id);
+      assert.ok(z.species.includes(creature.speciesId));
+    }
+    const npc = randomTrainer(z);
+    assert.ok(npc.team.length >= 1 && npc.money > 0);
+  }
+});
+
+test('comandos e IDs de componentes são válidos', () => {
+  const { commandData, byNs } = require('../src/router');
+  const data = commandData();
+  const names = data.map(d => d.name);
+  assert.strictEqual(new Set(names).size, names.length);
+  assert.deepStrictEqual(names.sort(), ['jogar', 'painel', 'perfil', 'ping']);
+  for (const d of data) { assert.match(d.name, /^[a-z]{2,32}$/); assert.ok(d.description.length <= 100); }
+  for (const ns of byNs.keys()) assert.ok(ns.length <= 4 && !ns.includes(':'));
+});
+
+test('p!jogar é reconhecido pelo prefixo e por menção', () => {
+  const play = require('../src/modules/play');
+  const client = { user: { id: '42' } };
+  const parse = content => play.parse({ content }, client);
+  assert.strictEqual(parse('p!jogar'), 'jogar');
+  assert.strictEqual(parse('P!JOGAR'), 'jogar');
+  assert.strictEqual(parse('p! jogar agora'), 'jogar');
+  assert.strictEqual(parse('p!j'), 'jogar');
+  assert.strictEqual(parse('<@42> jogar'), 'jogar');
+  assert.strictEqual(parse('<@!42>jogar'), 'jogar');
+  assert.strictEqual(parse('<@7> jogar'), null);
+  assert.strictEqual(parse('p!perfil <@5>'), 'perfil');
+  assert.strictEqual(parse('p!ping'), 'ping');
+  assert.strictEqual(parse('p!menu'), null);
+  assert.strictEqual(parse('jogar'), null);
+  assert.strictEqual(parse(''), null);
+});
+
+test('nível de treinador, conquistas e missões', () => {
+  const journey = require('../src/services/journey');
+  const t = { userId: '9', money: 0, items: new Map(), badges: [], codex: { caught: [] }, achievements: [], bonusXp: 0, missions: {},
+    stats: { captures: 0, battlesWon: 0, moneyEarned: 0, expeditions: 0, explorations: 0, cares: 0, evolutions: 0, eggsHatched: 0 } };
+  assert.strictEqual(journey.level(t).level, 1);
+  t.bonusXp = journey.xpToReach(10); assert.strictEqual(journey.level(t).level, 10);
+  t.bonusXp = 1e9; assert.strictEqual(journey.level(t).level, journey.MAX_LEVEL);
+  t.bonusXp = 0;
+  // conquistas: 10 capturas libera Colecionador I
+  t.stats.captures = 10;
+  const r = journey.claimAchievements(t);
+  assert.ok(r.count >= 1 && t.achievements.includes('cap_1') && t.money > 0 && t.bonusXp > 0);
+  assert.strictEqual(journey.claimAchievements(t).count, 0);
+  // missões: mesmas para o mesmo jogador no mesmo dia, progresso conta a partir da virada
+  const now = Date.UTC(2026, 11, 7, 15);
+  assert.ok(journey.roll(t, null, now));
+  assert.strictEqual(t.missions.daily.length, 3);
+  assert.strictEqual(new Set(t.missions.daily).size, 3);
+  assert.ok(!journey.roll(t, null, now + 3600_000));
+  const first = [...t.missions.daily];
+  const def = journey.DAILY.find(d => d.id === first[0]);
+  t.stats[def.stat] += def.goal;
+  const st = journey.missions(t, now);
+  assert.ok(st.daily[0].done && st.claimable >= 1);
+  const money = t.money;
+  assert.ok(journey.claimMissions(t).count >= 1 && t.money >= money);
+  assert.strictEqual(journey.claimMissions(t).count, 0);
+  // dia seguinte (após meia-noite de Brasília) sorteia novas missões
+  assert.ok(journey.roll(t, null, Date.UTC(2026, 11, 8, 4)));
+  assert.strictEqual(t.missions.dailyClaimed.length, 0);
+  // módulos desligados ficam fora do sorteio
+  const t2 = { userId: '10', stats: {}, missions: {} };
+  journey.roll(t2, { modules: { explore: false, expedition: false, care: false, breeding: false } }, now);
+  for (const id of t2.missions.daily) assert.ok(!['exp', 'expd', 'care', 'egg'].includes(id));
+});

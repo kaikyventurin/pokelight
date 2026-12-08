@@ -1,0 +1,105 @@
+'use strict';
+// Construtores de Components V2 (JSON puro) + respostas padronizadas.
+const { MessageFlags, AttachmentBuilder } = require('discord.js');
+const { ACCENT } = require('../render/theme');
+const { e, eo } = require('./emojis');
+
+const V2 = MessageFlags.IsComponentsV2;
+const EPHEMERAL = MessageFlags.Ephemeral;
+const STYLE = { primary: 1, secondary: 2, success: 3, danger: 4, link: 5 };
+
+const text = content => ({ type: 10, content: String(content).slice(0, 4000) });
+const sep = (divider = true, large = false) => ({ type: 14, divider, spacing: large ? 2 : 1 });
+const thumb = url => ({ type: 11, media: { url } });
+const section = (texts, accessory) => ({ type: 9, components: [].concat(texts).slice(0, 3).map(t => (typeof t === 'string' ? text(t) : t)), accessory });
+const gallery = (...names) => ({ type: 12, items: names.filter(Boolean).map(n => ({ media: { url: n.startsWith('http') ? n : `attachment://${n}` } })) });
+const container = (...children) => ({ type: 17, accent_color: ACCENT, components: children.flat(Infinity).filter(Boolean) });
+
+function btn(custom_id, label, { style = 'secondary', icon, disabled = false } = {}) {
+  const b = { type: 2, style: STYLE[style] || style, custom_id, disabled: !!disabled };
+  if (label) b.label = String(label).slice(0, 80);
+  const emoji = icon && eo(icon);
+  if (emoji) b.emoji = emoji;
+  if (!b.label && !b.emoji) b.label = '•';
+  return b;
+}
+const link = (url, label, icon) => { const b = { type: 2, style: 5, url, label }; const em = icon && eo(icon); if (em) b.emoji = em; return b; };
+const row = (...components) => { const c = components.flat().filter(Boolean); return c.length ? { type: 1, components: c.slice(0, 5) } : null; };
+// divide uma lista de botões em linhas de até 5
+const rows = buttons => { const out = []; const list = buttons.filter(Boolean); for (let i = 0; i < list.length; i += 5) out.push(row(...list.slice(i, i + 5))); return out; };
+
+function select(custom_id, placeholder, options, { min = 1, max = 1, disabled = false } = {}) {
+  const opts = options.slice(0, 25).map(o => {
+    const opt = { label: String(o.label).slice(0, 100), value: String(o.value).slice(0, 100) };
+    if (o.description) opt.description = String(o.description).slice(0, 100);
+    const em = o.icon && eo(o.icon);
+    if (em) opt.emoji = em;
+    if (o.default) opt.default = true;
+    return opt;
+  });
+  if (!opts.length) opts.push({ label: 'Nada disponível', value: 'none' });
+  return row({ type: 3, custom_id, placeholder: String(placeholder).slice(0, 150), min_values: Math.min(min, opts.length), max_values: Math.min(max, opts.length), options: opts, disabled: disabled || !options.length });
+}
+const channelSelect = (custom_id, placeholder, { min = 0, max = 1, types = [0, 5], defaults = [] } = {}) =>
+  row({ type: 8, custom_id, placeholder, min_values: min, max_values: max, channel_types: types, default_values: defaults.map(id => ({ id, type: 'channel' })) });
+const roleSelect = (custom_id, placeholder, { min = 0, max = 1, defaults = [] } = {}) =>
+  row({ type: 6, custom_id, placeholder, min_values: min, max_values: max, default_values: defaults.map(id => ({ id, type: 'role' })) });
+
+const userSelect = (custom_id, placeholder, { min = 1, max = 1 } = {}) => row({ type: 5, custom_id, placeholder, min_values: min, max_values: max });
+
+// Cabeçalho padrão: ícone + título + subtítulo
+const header = (icon, title, sub) => text(`## ${e(icon)} ${title}${sub ? `\n-# ${sub}` : ''}`);
+
+// Monta o payload final
+function view(components, { files = [], ephemeral = false } = {}) {
+  const payload = { components: [].concat(components).filter(Boolean), flags: V2 | (ephemeral ? EPHEMERAL : 0), allowedMentions: { parse: [] } };
+  if (files.length) payload.files = files.map(f => (f instanceof AttachmentBuilder ? f : new AttachmentBuilder(f.data, { name: f.name })));
+  return payload;
+}
+const file = (data, name) => ({ data, name });
+
+// Edita a resposta/mensagem atual (deferindo se necessário)
+async function send(i, payload) {
+  const edit = { components: payload.components, files: payload.files || [], attachments: [], flags: V2, allowedMentions: { parse: [] } };
+  if (!i.deferred && !i.replied) {
+    if (i.isMessageComponent?.() || (i.isModalSubmit?.() && i.isFromMessage?.())) await i.deferUpdate();
+    else await i.deferReply({ flags: payload.flags & EPHEMERAL ? EPHEMERAL : undefined });
+  }
+  return i.editReply(edit);
+}
+
+// Nova mensagem (não substitui a atual)
+async function sendNew(i, payload) {
+  if (i.deferred || i.replied) return i.followUp(payload);
+  return i.reply(payload);
+}
+
+function errorView(title, message, icon = 'alerta') {
+  return view(container(text(`### ${e(icon)} ${title}\n${message}`)), { ephemeral: true });
+}
+
+async function sendError(i, title, message, icon) {
+  const payload = errorView(title, message, icon);
+  try {
+    if (i.deferred || i.replied) return await i.followUp(payload);
+    return await i.reply(payload);
+  } catch { /* interação expirada */ }
+}
+
+// Modal com componentes "label"
+const input = (custom_id, label, { value = '', paragraph = false, required = true, min = 0, max = 100, placeholder } = {}) => ({
+  type: 18, label: String(label).slice(0, 45),
+  component: { type: 4, custom_id, style: paragraph ? 2 : 1, required, min_length: min, max_length: max, ...(value !== '' && value != null ? { value: String(value).slice(0, max) } : {}), ...(placeholder ? { placeholder } : {}) }
+});
+const labelSelect = (label, sel, description) => ({ type: 18, label: String(label).slice(0, 45), ...(description ? { description } : {}), component: sel.components[0] });
+const modal = (custom_id, title, ...components) => ({ custom_id, title: String(title).slice(0, 45), components: components.flat().filter(Boolean) });
+
+// Lê um valor de modal (texto ou seleção)
+function field(i, id) {
+  try { return i.fields.getTextInputValue(id); } catch { /* não é texto */ }
+  const f = i.fields?.fields?.get?.(id);
+  if (f) return f.values ?? f.value;
+  return null;
+}
+
+module.exports = { V2, EPHEMERAL, text, sep, thumb, section, gallery, container, btn, link, row, rows, select, channelSelect, roleSelect, userSelect, header, view, file, send, sendNew, errorView, sendError, input, labelSelect, modal, field };
