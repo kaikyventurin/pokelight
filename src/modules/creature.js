@@ -3,7 +3,7 @@
 const Creature = require('../models/Creature');
 const { SPECIES } = require('../data/species');
 const { MOVES } = require('../data/moves');
-const { TYPES } = require('../data/types');
+const { TYPES, typeNames } = require('../data/types');
 const { ITEMS } = require('../data/items');
 const { STAT_NAMES, NATURES } = require('../data/world');
 const { learnset } = require('../engine/stats');
@@ -64,7 +64,7 @@ async function view(i, cid, { notice, files = [], cache } = {}) {
   const m = mood(c.care);
   const where = { party: 'Equipe', box: 'Caixa', daycare: 'Criadouro' }[c.location];
   const info = [
-    `${e('perfil')} Dono: <@${c.ownerId}>  •  ${typeE(sp.types[0])} **${sp.name}** (${sp.types.map(x => TYPES[x].name).join(' / ')})  •  ${e('caixa')} ${where}`,
+    `${e('perfil')} Dono: <@${c.ownerId}>  •  ${typeE(sp.types[0])} **${sp.name}** (${typeNames(sp.types)})  •  ${e('caixa')} ${where}`,
     `${e('coracao')} Humor: **${m.label}**  •  ${e('estetoscopio')} Saúde: **${healthLabel(c.care)}**${sleeping ? `  •  ${e('dormir')} Acorda ${ts(c.care.sleepingUntil)}` : ''}`,
     `${e('treinar')} Próx. treino: ${when(trainLeft)}  •  ${e('carinho')} Carinho: ${when(petLeft)}  •  ${e('banho')} Banho: ${when(bathLeft)}`,
     c.pendingMoves.length ? `${e('codex')} **${c.pendingMoves.length}** golpe(s) novo(s) esperando para ser aprendido(s)!` : null

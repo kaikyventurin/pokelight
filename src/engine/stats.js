@@ -42,10 +42,12 @@ function learnset(speciesId) {
   const seen = new Set();
   const add = (lvl, id) => { if (!seen.has(id) && MOVES[id]) { seen.add(id); list.push([lvl, id]); } };
   const h = hash(speciesId);
-  const pools = [sp.types[0], sp.types[1], 'neutro'].filter(Boolean);
+  const all = sp.types.length > 2;
+  const pools0 = all ? sp.types : [sp.types[0], sp.types[1], 'neutro'].filter(Boolean);
   const physical = sp.base.atk >= sp.base.spa;
   for (const tier of [1, 2, 3, 4]) {
     const slots = [...TIER_LEVELS[tier]];
+    const pools = all ? [...pools0.slice((tier * 5) % pools0.length), ...pools0.slice(0, (tier * 5) % pools0.length)] : pools0;
     const picks = [];
     pools.forEach((type, pi) => {
       const moves = Object.values(MOVES).filter(m => m.type === type && m.tier === tier && !m.signature);
@@ -55,7 +57,7 @@ function learnset(speciesId) {
         const fb = b.cat === 'S' ? 1 : (b.cat === 'F') === physical ? 0 : 2;
         return fa - fb || ((hash(a.id) ^ h) % 7) - ((hash(b.id) ^ h) % 7);
       });
-      const take = type === 'neutro' ? (pools.length === 2 ? 3 : 2) : pi === 0 ? 3 : 2;
+      const take = all ? 1 : type === 'neutro' ? (pools.length === 2 ? 3 : 2) : pi === 0 ? 3 : 2;
       picks.push(...moves.slice(0, take));
     });
     picks.slice(0, slots.length + 1).forEach((m, idx) => add(slots[Math.min(idx, slots.length - 1)] + (idx >= slots.length ? 1 : 0), m.id));

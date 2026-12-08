@@ -79,6 +79,9 @@ function emojiUrl(key) {
 const setIds = map => { for (const [k, v] of Object.entries(map)) ids.set(k, v); };
 
 const typeE = t => e(`t_${t}`);
+// emojis dos elementos; quem tem todos (mais de 2) aparece como "Todos os elementos"
+const typesE = (types, names = false) => (types.length > 2 ? `${e('r_celestial')} Todos os elementos`
+  : types.map(t => (names ? `${typeE(t)} ${require('../data/types').TYPES[t].name}` : typeE(t))).join(names ? '  ' : ''));
 const itemE = id => e(ITEM_ICON[id] || 'pacote');
 const zoneE = id => e(ZONE_ICON[id] || 'mapa');
 
@@ -105,4 +108,4 @@ async function sync(client, log = console) {
   }
 }
 
-module.exports = { ICONS, ITEM_ICON, ZONE_ICON, CAT_ICON, e, eo, emojiUrl, setIds, fx, strip, typeE, itemE, zoneE, sync, isReady: () => ready, PREFIX };
+module.exports = { ICONS, ITEM_ICON, ZONE_ICON, CAT_ICON, e, eo, emojiUrl, setIds, fx, strip, typeE, typesE, itemE, zoneE, sync, isReady: () => ready, PREFIX };

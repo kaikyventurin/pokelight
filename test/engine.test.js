@@ -233,7 +233,7 @@ test('Códex com 50 famílias, todas com linha evolutiva', () => {
   for (const [old, to] of Object.entries(REMOVED)) { assert.ok(!ALL[old], old); assert.ok(ALL[to], `${old} → ${to}`); }
   assert.strictEqual(STARTERS.length, 3);
   for (const sp of list) {
-    assert.ok(sp.types.length >= 1 && sp.types.length <= 2, sp.id);
+    assert.ok(sp.types.length >= 1 && (sp.types.length <= 2 || (sp.rarity === 'celestial' && sp.types.length === 16)), sp.id);
     assert.ok(Object.values(sp.base).every(v => v >= 5 && v <= 160), `${sp.id} atributos`);
     if (sp.evo) assert.ok(ALL[sp.evo.to], `${sp.id} → ${sp.evo.to}`);
     assert.ok(learnset(sp.id).length >= 6, `${sp.id} golpes`);

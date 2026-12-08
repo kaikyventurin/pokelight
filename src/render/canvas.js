@@ -151,6 +151,7 @@ async function pill(ctx, x, y, label, icon, { h = 28, color = THEME.purpleDeep }
 }
 
 async function typePills(ctx, x, y, types, opts) {
+  if (types.length > 2) return pill(ctx, x, y, 'Todos os elementos', ICONS.r_celestial, opts);
   let cx = x;
   for (const t of types) cx += (await pill(ctx, cx, y, TYPES[t].name, ICONS[`t_${t}`], opts)) + 8;
   return cx - x;

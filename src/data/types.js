@@ -39,10 +39,16 @@ const CHART = {
   draco: { draco: 2, metal: 0.5, luz: 0 }
 };
 
+// Quem tem todos os elementos (a celestial Seraphyx) recebe dano neutro de tudo: as fraquezas e as
+// resistências de cada elemento se anulam.
+const allTypes = types => types.length > 2;
+
 function effectiveness(moveType, defenderTypes) {
+  if (allTypes(defenderTypes)) return 1;
   return defenderTypes.reduce((m, t) => m * (CHART[moveType]?.[t] ?? 1), 1);
 }
 
-const typeLabel = types => types.map(t => `${TYPES[t].emoji} ${TYPES[t].name}`).join(' / ');
+const typeLabel = types => (allTypes(types) ? 'Todos os elementos' : types.map(t => `${TYPES[t].emoji} ${TYPES[t].name}`).join(' / '));
+const typeNames = (types, sep = ' / ') => (allTypes(types) ? 'Todos os elementos' : types.map(t => TYPES[t].name).join(sep));
 
-module.exports = { TYPES, CHART, effectiveness, typeLabel };
+module.exports = { TYPES, CHART, effectiveness, typeLabel, typeNames, allTypes };

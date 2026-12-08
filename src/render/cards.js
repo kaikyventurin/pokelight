@@ -96,6 +96,7 @@ async function creatureCard(c, { owner = '', art } = {}) {
 
 async function measureTypes(ctx, types) {
   ctx.font = C.font(14, 800);
+  if (types.length > 2) return ctx.measureText('Todos os elementos').width + 40;
   return types.reduce((a, t) => a + ctx.measureText(TYPES[t].name).width + 40 + 8, -8);
 }
 

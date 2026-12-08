@@ -1,12 +1,12 @@
 'use strict';
 // Códex (pela central do /jogar) — enciclopédia de espécies, onde encontrar cada uma e recompensas por progresso.
 const { SPECIES, ORDER, RARITY, PREVO, findSpecies } = require('../data/species');
-const { TYPES } = require('../data/types');
+const { TYPES, typeNames } = require('../data/types');
 const { ITEMS } = require('../data/items');
 const { ZONES } = require('../data/world');
 const cards = require('../render/cards');
 const ui = require('../util/v2');
-const { e, typeE, itemE } = require('../util/emojis');
+const { e, typeE, typesE, itemE } = require('../util/emojis');
 const { fmt } = require('../util/format');
 const { UserError } = require('../util/errors');
 const { getConfig, artMap } = require('../services/guilds');
@@ -42,7 +42,7 @@ async function home(i, page = 0, notice) {
   const lines = slice.map(id => {
     const sp = SPECIES[id];
     const caught = t.codex.caught.includes(id); const seen = t.codex.seen.includes(id);
-    return `\`#${String(sp.num).padStart(3, '0')}\` ${caught ? e('capsula') : seen ? e('olho') : e('ajuda')} ${seen ? `**${sp.name}** ${sp.types.map(x => typeE(x)).join('')}` : '???'}`;
+    return `\`#${String(sp.num).padStart(3, '0')}\` ${caught ? e('capsula') : seen ? e('olho') : e('ajuda')} ${seen ? `**${sp.name}** ${typesE(sp.types)}` : '???'}`;
   });
   const claimable = MILESTONES.filter(m => t.codex.caught.length >= m.at && !t.codexRewards.includes(m.at));
   return ui.send(i, ui.view(ui.container(
@@ -52,7 +52,7 @@ async function home(i, page = 0, notice) {
     ui.sep(),
     ui.select(`cx:view:${uid}`, 'Abrir o registro de uma espécie', slice.map(id => {
       const sp = SPECIES[id]; const seen = t.codex.seen.includes(id);
-      return { label: `#${String(sp.num).padStart(3, '0')} ${seen ? sp.name : '???'}`, value: id, description: seen ? `${sp.types.map(x => TYPES[x].name).join(' / ')} • ${RARITY[sp.rarity].name}` : 'Ainda não encontrado', icon: t.codex.caught.includes(id) ? 'capsula' : seen ? 'olho' : 'ajuda' };
+      return { label: `#${String(sp.num).padStart(3, '0')} ${seen ? sp.name : '???'}`, value: id, description: seen ? `${typeNames(sp.types)} • ${RARITY[sp.rarity].name}` : 'Ainda não encontrado', icon: t.codex.caught.includes(id) ? 'capsula' : seen ? 'olho' : 'ajuda' };
     })),
     ui.select(`cx:page:${uid}`, `Página ${page + 1} de ${pages}`, Array.from({ length: pages }, (_, n) => {
       const ids = ORDER.slice(n * PER_PAGE, (n + 1) * PER_PAGE);
@@ -83,7 +83,7 @@ async function viewPayload(i, id, { ephemeral = false } = {}) {
     ui.hero('codex', seen ? sp.name : 'Espécie desconhecida', `#${String(sp.num).padStart(3, '0')}${seen ? ` • ${RARITY[sp.rarity].name}` : ''}`),
     ui.gallery('codex.png'),
     seen ? ui.text([
-      `${sp.types.map(x => `${typeE(x)} ${TYPES[x].name}`).join('  ')}  •  ${e(`r_${sp.rarity}`)} ${RARITY[sp.rarity].name}`,
+      `${typesE(sp.types, true)}  •  ${e(`r_${sp.rarity}`)} ${RARITY[sp.rarity].name}`,
       `${e('mapa')} Onde encontrar: ${zones.length ? zones.join(', ') : sp.starter ? 'Primal inicial (ou ovos)' : 'Evolução ou ovos'}`,
       `${e('magia')} Linha evolutiva: ${evo}`,
       sp.evo?.item ? `${itemE(sp.evo.item)} Evolui com **${ITEMS[sp.evo.item].name}**` : sp.evo?.trade ? `${e('troca')} Evolui ao ser **trocado** com outro treinador` : null

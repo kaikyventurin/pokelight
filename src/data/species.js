@@ -120,7 +120,7 @@ S('aethelion', 'Aethelion', '🌌', ['mente', 'luz'], [100, 100, 100, 120, 120, 
 
 // ── Ultra mítico e celestial (só por evento ou pelo painel) ─
 S('cosmyrax', 'Cosmyrax', '🐉', ['draco', 'mente'], [105, 125, 100, 135, 105, 110], { rarity: 'ultramitico', growth: 'lento', egg: 'indef', female: null, yield: { atk: 1, spa: 2 }, desc: 'Dragão das galáxias, coberto de armadura dourada. Planetas giram em volta dele como luas obedientes.' });
-S('seraphyx', 'Seraphyx', '🕊️', ['luz', 'vento'], [110, 110, 110, 140, 130, 120], { rarity: 'celestial', growth: 'lento', egg: 'indef', female: null, yield: { hp: 1, spa: 1, spd: 1 }, desc: 'A ave celestial de luz pura. Sua aura é tão intensa que a noite vira dia por onde ela passa.' });
+S('seraphyx', 'Seraphyx', '🕊️', ['luz', 'vento', 'neutro', 'chama', 'mare', 'flora', 'raio', 'gelo', 'terra', 'toxina', 'mente', 'sombra', 'espectro', 'bruto', 'metal', 'draco'], [110, 110, 110, 140, 130, 120], { rarity: 'celestial', growth: 'lento', egg: 'indef', female: null, yield: { hp: 1, spa: 1, spd: 1 }, desc: 'A ave celestial de luz pura, dona de todos os elementos. Sua aura é tão intensa que a noite vira dia por onde ela passa.' });
 
 // pré-evolução (para ovos)
 const PREVO = {};
