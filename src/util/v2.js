@@ -77,9 +77,33 @@ const footer = (...buttons) => [sep(), row(...buttons)];
 // Barra de progresso em texto (para campos)
 const meter = (pct, size = 10) => { const n = Math.round(Math.max(0, Math.min(1, pct || 0)) * size); return `\`${'█'.repeat(n)}${'░'.repeat(size - n)}\``; };
 
+// Rede de segurança: o Discord recusa a mensagem inteira se dois componentes tiverem o mesmo custom_id.
+// Mantém o primeiro, descarta as repetições (e linhas que ficarem vazias) e avisa no console.
+function dedupe(list, seen = new Set()) {
+  const out = [];
+  for (const c of list) {
+    if (!c || typeof c !== 'object') { out.push(c); continue; }
+    if (c.custom_id) {
+      if (seen.has(c.custom_id)) { console.warn('[UI] custom_id repetido descartado:', c.custom_id); continue; }
+      seen.add(c.custom_id);
+    }
+    if (c.accessory?.custom_id) {
+      if (seen.has(c.accessory.custom_id)) console.warn('[UI] custom_id repetido em acessório:', c.accessory.custom_id);
+      seen.add(c.accessory.custom_id);
+    }
+    if (Array.isArray(c.components)) {
+      const inner = dedupe(c.components, seen);
+      if (c.type === 1 && !inner.length) continue;
+      const same = inner.length === c.components.length && inner.every((x, k) => x === c.components[k]);
+      out.push(same ? c : { ...c, components: inner });
+    } else out.push(c);
+  }
+  return out;
+}
+
 // Monta o payload final
 function view(components, { files = [], ephemeral = false } = {}) {
-  const payload = { components: [].concat(components).filter(Boolean), flags: V2 | (ephemeral ? EPHEMERAL : 0), allowedMentions: { parse: [] } };
+  const payload = { components: dedupe([].concat(components).filter(Boolean)), flags: V2 | (ephemeral ? EPHEMERAL : 0), allowedMentions: { parse: [] } };
   if (files.length) payload.files = files.map(f => (f instanceof AttachmentBuilder ? f : new AttachmentBuilder(f.data, { name: f.name })));
   return payload;
 }

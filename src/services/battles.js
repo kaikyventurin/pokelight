@@ -604,7 +604,8 @@ async function finish(i, doc, client) {
   if (ctx.towerFloor) buttons.unshift(won ? ui.btn(`tw:fight:${t.userId}`, `Andar ${ctx.towerFloor + 1}`, { style: 'danger', icon: 'escada' }) : ui.btn(`tw:home:${t.userId}`, 'Torre', { icon: 'castelo' }));
   if (ctx.source === 'explore') buttons.unshift(ui.btn(`x:go:${t.userId}:${ctx.zone}`, 'Explorar de novo', { style: 'primary', icon: 'explorar' }));
   if (ctx.leagueStep != null && won && ctx.leagueStep < LEAGUE.length - 1) buttons.unshift(ui.btn(`a:league:${t.userId}:${ctx.leagueStep + 1}`, 'Próximo desafio', { style: 'primary', icon: 'liga' }));
-  if (docs.some(c => c.pendingMoves.length)) buttons.push(ui.btn(`m:team:${t.userId}`, 'Golpes novos!', { style: 'success', icon: 'codex' }));
+  const learner = docs.find(c => c.pendingMoves.length);
+  if (learner) buttons.push(ui.btn(`c:moves:${t.userId}:${learner._id}`, 'Golpes novos!', { style: 'success', icon: 'codex' }));
   const extra = [ui.sep(), ui.text(`### ${e(won || st.endReason === 'capture' ? 'trofeu' : 'bandeira')} Resultado\n${lines.join('\n') || 'A batalha terminou.'}`), ...files.map(f => ui.gallery(f.name)), ...ui.rows(buttons)];
   const payload = await renderPayload(doc, { extra });
   payload.files.push(...files.map(f => new (require('discord.js').AttachmentBuilder)(f.data, { name: f.name })));
