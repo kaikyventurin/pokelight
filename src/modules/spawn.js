@@ -19,14 +19,15 @@ const codex = require('./codex');
 
 const LOCK_MS = 10 * 60_000;
 
-// A aparição é a mesma para todos, mas cada treinador só recebe primais até o limite da sua cidade:
-// acima do limite o primal se ajusta ao nível máximo dela; formas que só existem acima dele ficam bloqueadas.
-function forTrainer(t, c) {
+// A aparição é a mesma para todos, mas cada treinador recebe o primal no seu nível: até o limite da cidade
+// e no máximo um pouco acima do primal mais forte da equipe. Formas que só existem acima do limite da
+// cidade ficam bloqueadas.
+async function forTrainer(i, t, c) {
   const cap = levelCap(t);
   if ((MIN_LEVEL[c.speciesId] || 1) > cap) {
     throw new UserError(`**${SPECIES[c.speciesId].name}** é forte demais para quem está em **${cityOf(t).name}** (primais até o **Nv. ${cap}**). Vença o ginásio da cidade para avançar!`, { title: 'Acima do seu nível', icon: 'cadeado' });
   }
-  return fitToCap(c, cap);
+  return fitToCap(c.toObject ? c.toObject() : c, await creatures.encounterCap(i.guildId, t));
 }
 
 async function loadActive(id) {
@@ -38,7 +39,7 @@ async function loadActive(id) {
 
 async function fight(i, id, client) {
   const t = await trainers.requireTrainer(i);
-  forTrainer(t, (await loadActive(id)).creature);
+  await forTrainer(i, t, (await loadActive(id)).creature);
   await battles.ensureFree(i);
   await battles.playerTeam(i); // valida a equipe antes de reservar
   const now = new Date();
@@ -49,7 +50,7 @@ async function fight(i, id, client) {
   ).catch(() => null);
   if (!sp) throw new UserError('Outro treinador já está batalhando com este primal (ou ele foi embora).', { icon: 'batalha' });
   try {
-    const doc = await battles.startWild(i, { creature: forTrainer(t, sp.creature.toObject ? sp.creature.toObject() : sp.creature), zone: sp.zone, spawnId: String(sp._id), source: 'spawn' });
+    const doc = await battles.startWild(i, { creature: await forTrainer(i, t, sp.creature), zone: sp.zone, spawnId: String(sp._id), source: 'spawn' });
     spawner.refreshSpawnMessage(client, sp).catch(() => {});
     return await battles.present(i, doc, { newMessage: true });
   } catch (err) {
@@ -65,14 +66,14 @@ async function throwMenu(i, id) {
   if (sp.attempts.includes(i.user.id)) throw new UserError('Você já tentou capturar este primal. Batalhe com ele para ter outra chance!', { icon: 'capsula' });
   const caps = Object.values(ITEMS).filter(it => it.kind === 'capsula' && trainers.itemCount(t, it.id) > 0);
   if (!caps.length) throw new UserError('Você não tem cápsulas. Compre na **Loja** da central (**/jogar**).', { icon: 'capsula' });
-  const c = forTrainer(t, sp.creature.toObject ? sp.creature.toObject() : sp.creature);
+  const c = await forTrainer(i, t, sp.creature);
   const opts = caps.map(it => {
     const ch = quickThrowChance(c.speciesId, c.level, it, cfg.economy.catchMult);
     return { label: `${it.name} ×${trainers.itemCount(t, it.id)}`, value: it.id, description: `Chance estimada: ${Math.round(ch * 100)}%`, icon: 'capsula' };
   });
   return i.followUp(ui.view(ui.container(
     ui.hero('capsula', `Capturar ${SPECIES[c.speciesId].name}`, `Nv. ${c.level} • ${RARITY[SPECIES[c.speciesId].rarity].name}`),
-    c.level < sp.creature.level ? ui.text(`${e('cadeado')} Em **${cityOf(t).name}** você recebe primais até o **Nv. ${c.level}**: este chega para você nesse nível.`) : null,
+    c.level < sp.creature.level ? ui.text(`${e('cadeado')} Para você, este primal chega no **Nv. ${c.level}** (ajustado à sua cidade e à sua equipe).`) : null,
     ui.text(`Lançar direto é rápido, mas o primal está com **PV cheio**. Só há **uma tentativa** por treinador — batalhar e enfraquecer aumenta muito a chance!`),
     ui.select(`s:qt:${i.user.id}:${sp._id}`, 'Escolha a cápsula', opts)
   ), { ephemeral: true }));
@@ -84,7 +85,7 @@ async function quickThrow(i, id, client) {
   const itemId = i.values?.[0];
   const it = ITEMS[itemId];
   if (!it || it.kind !== 'capsula') throw new UserError('Cápsula inválida.');
-  forTrainer(t, (await loadActive(id)).creature);
+  await forTrainer(i, t, (await loadActive(id)).creature);
   // reserva a tentativa de forma atômica
   const sp = await Spawn.findOneAndUpdate(
     { _id: id, status: 'active', attempts: { $ne: i.user.id }, $or: [{ lockedBy: null }, { lockedUntil: { $lt: new Date() } }, { lockedBy: i.user.id }] },
@@ -92,7 +93,7 @@ async function quickThrow(i, id, client) {
   ).catch(() => null);
   if (!sp) throw new UserError('Não dá para lançar agora: o primal está em batalha, já foi embora ou você já tentou.', { icon: 'capsula' });
   trainers.takeItem(t, itemId);
-  const c = forTrainer(t, sp.creature.toObject ? sp.creature.toObject() : sp.creature);
+  const c = await forTrainer(i, t, sp.creature);
   const chance = quickThrowChance(c.speciesId, c.level, it, cfg.economy.catchMult);
   const caught = Math.random() < chance;
   const name = SPECIES[c.speciesId].name;

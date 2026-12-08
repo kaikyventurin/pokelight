@@ -15,7 +15,10 @@ const { log } = require('./logger');
 
 const nextAt = new Map();
 const activity = new Map();
+const fleeTimers = new Map();
 let timer = null;
+let ticking = false;
+const TICK_MS = 10_000;
 
 const randBetween = (a, b) => a + Math.random() * Math.max(0, b - a);
 function schedule(cfg) {
@@ -37,6 +40,7 @@ async function spawn(client, guildId, channelId, opts = {}) {
   if (!msg) { await sp.deleteOne(); return null; }
   sp.messageId = msg.id;
   await sp.save();
+  scheduleFlee(client, sp);
   cfg.stats.spawns++; await cfg.save().catch(() => {});
   const species = SPECIES[creature.speciesId];
   log(client, guildId, 'aparicao', 'Primal apareceu', [`**${species.name}** Nv. ${creature.level} em <#${channelId}> • ${ZONE[zone].name}`]);
@@ -57,6 +61,7 @@ async function spawnPayload(sp, cfg) {
   const lines = [`**${species.name}** • Nv. ${c.level} • ${types}`, `${e(`r_${species.rarity}`)} ${rar.name}${c.shiny ? `  ${e('brilho')} **Brilhante!**` : ''}`];
   if (sp.status === 'active') {
     lines.push(`${e('relogio')} Foge ${ts(sp.expiresAt)}`);
+    lines.push('-# O nível se ajusta a cada treinador: até o limite da cidade e perto do primal mais forte da equipe.');
     if (sp.lockedBy && new Date(sp.lockedUntil) > new Date()) lines.push(`${e('batalha')} Em batalha com <@${sp.lockedBy}>`);
   } else if (sp.resolvedBy) lines.push(`${e('perfil')} ${sp.status === 'captured' ? 'Capturado' : 'Derrotado'} por <@${sp.resolvedBy}>`);
   const locked = sp.lockedBy && new Date(sp.lockedUntil) > new Date();
@@ -86,32 +91,67 @@ async function refreshSpawnMessage(client, sp) {
   } catch (err) { if (err.code !== 10008) console.error('[Spawn] Atualização falhou:', err.message); }
 }
 
+// Marca como fugido (de forma atômica, para não brigar com uma captura no mesmo instante) e atualiza a mensagem.
+async function flee(client, id) {
+  const now = new Date();
+  const sp = await Spawn.findOneAndUpdate(
+    { _id: id, status: 'active', expiresAt: { $lte: now }, $or: [{ lockedBy: null }, { lockedUntil: null }, { lockedUntil: { $lte: now } }] },
+    { status: 'fled' }, { new: true }
+  ).catch(() => null);
+  if (sp) await refreshSpawnMessage(client, sp);
+  return sp;
+}
+
+// Cada aparição pública agenda a própria fuga, para a mensagem mudar na hora certa (e não no próximo ciclo).
+function scheduleFlee(client, sp, at = sp.expiresAt) {
+  const id = String(sp._id);
+  clearTimeout(fleeTimers.get(id));
+  const ms = Math.max(0, new Date(at) - Date.now()) + 250;
+  if (ms > 2 ** 31 - 1) return;
+  const h = setTimeout(async () => {
+    fleeTimers.delete(id);
+    const done = await flee(client, id);
+    if (done) return;
+    // ainda em batalha: tenta de novo quando a trava acabar
+    const cur = await Spawn.findById(id).lean().catch(() => null);
+    if (cur?.status === 'active' && cur.lockedUntil) scheduleFlee(client, cur, cur.lockedUntil);
+  }, ms);
+  h.unref?.();
+  fleeTimers.set(id, h);
+}
+
 async function expireOld(client) {
-  const old = await Spawn.find({ status: 'active', expiresAt: { $lt: new Date() } }).limit(25);
-  // encontros privados expirados simplesmente somem
-  for (const sp of old) {
-    if (sp.lockedBy && new Date(sp.lockedUntil) > new Date()) continue; // em batalha: espera a trava expirar
-    sp.status = 'fled';
-    await sp.save();
-    await refreshSpawnMessage(client, sp);
-  }
+  const now = new Date();
+  const old = await Spawn.find({ status: 'active', expiresAt: { $lt: now }, $or: [{ lockedBy: null }, { lockedUntil: null }, { lockedUntil: { $lte: now } }] }).select('_id').limit(50).lean();
+  await Promise.all(old.map(sp => flee(client, sp._id).catch(() => null)));
+}
+
+// Escolhe um canal configurado sem aparição ativa (null se todos estiverem ocupados).
+async function freeChannel(guildId, channels) {
+  const busy = new Set((await Spawn.find({ guildId, status: 'active', private: { $ne: true } }).select('channelId').lean()).map(s => s.channelId));
+  const free = channels.filter(c => !busy.has(c.id));
+  return free.length ? free[Math.floor(Math.random() * free.length)] : null;
+}
+
+async function tickGuild(client, guildId) {
+  const cfg = await getConfig(guildId);
+  if (!nextAt.has(guildId)) { schedule(cfg); return; }
+  if (Date.now() < nextAt.get(guildId)) return;
+  const ch = await freeChannel(guildId, cfg.spawn.channels);
+  // todos os canais ocupados: tenta de novo no próximo ciclo, sem perder a vez
+  if (!ch) return;
+  schedule(cfg);
+  await spawn(client, guildId, ch.id);
 }
 
 async function tick(client) {
+  if (ticking) return;
+  ticking = true;
   try {
-    const guilds = await Guild.find({ 'spawn.enabled': true, 'spawn.channels.0': { $exists: true } }).select('guildId').lean();
-    for (const { guildId } of guilds) {
-      if (!client.guilds.cache.has(guildId)) continue;
-      const cfg = await getConfig(guildId);
-      if (!nextAt.has(guildId)) { schedule(cfg); continue; }
-      if (Date.now() < nextAt.get(guildId)) continue;
-      schedule(cfg);
-      const ch = cfg.spawn.channels[Math.floor(Math.random() * cfg.spawn.channels.length)];
-      const busy = await Spawn.exists({ guildId, channelId: ch.id, status: 'active', private: { $ne: true } });
-      if (!busy) await spawn(client, guildId, ch.id);
-    }
     await expireOld(client);
-  } catch (err) { console.error('[Spawn] Tick falhou:', err.message); }
+    const guilds = await Guild.find({ 'spawn.enabled': true, 'spawn.channels.0': { $exists: true } }).select('guildId').lean();
+    await Promise.all(guilds.filter(g => client.guilds.cache.has(g.guildId)).map(g => tickGuild(client, g.guildId).catch(err => console.error('[Spawn] Servidor falhou:', err.message))));
+  } catch (err) { console.error('[Spawn] Tick falhou:', err.message); } finally { ticking = false; }
 }
 
 // Aparição por atividade no chat
@@ -122,15 +162,19 @@ async function onMessage(client, message) {
   const n = (activity.get(message.guild.id) || 0) + 1;
   if (n < cfg.spawn.messagesPerSpawn) { activity.set(message.guild.id, n); return; }
   activity.set(message.guild.id, 0);
-  const target = cfg.spawn.channels.find(c => c.id === message.channelId) || cfg.spawn.channels[Math.floor(Math.random() * cfg.spawn.channels.length)];
-  const busy = await Spawn.exists({ guildId: message.guild.id, channelId: target.id, status: 'active', private: { $ne: true } });
-  if (!busy) await spawn(client, message.guild.id, target.id);
+  const here = cfg.spawn.channels.find(c => c.id === message.channelId);
+  const hereBusy = here && await Spawn.exists({ guildId: message.guild.id, channelId: here.id, status: 'active', private: { $ne: true } });
+  const target = here && !hereBusy ? here : await freeChannel(message.guild.id, cfg.spawn.channels);
+  if (target) await spawn(client, message.guild.id, target.id);
 }
 
 function start(client) {
   clientRef = client;
   if (timer) clearInterval(timer);
-  timer = setInterval(() => tick(client), 30_000);
+  timer = setInterval(() => tick(client), TICK_MS);
+  // aparições que ficaram ativas de antes do reinício também fogem no horário certo
+  Spawn.find({ status: 'active', private: { $ne: true }, messageId: { $ne: null } }).select('_id expiresAt').lean()
+    .then(list => list.forEach(sp => scheduleFlee(client, sp))).catch(() => {});
   tick(client);
 }
 

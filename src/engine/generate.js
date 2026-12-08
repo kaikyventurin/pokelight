@@ -70,7 +70,7 @@ function levelFor(zone, speciesId, rng = Math.random, cap = MAX_LEVEL) {
   let lvl = randInt(lo, hi, rng);
   // garante coerência com a evolução (ex.: forma final não aparece em nível baixo)
   lvl = Math.max(lvl, MIN_LEVEL[speciesId] || 1);
-  return Math.min(MAX_LEVEL, cap, lvl);
+  return Math.max(1, Math.min(MAX_LEVEL, cap, lvl));
 }
 
 // Ajusta um primal ao limite da cidade (aparições do canal são compartilhadas por todos):
@@ -95,11 +95,11 @@ function wildFor(zoneId, opts = {}) {
 }
 
 // Treinador aleatório de exploração
-function randomTrainer(zone, rng = Math.random) {
+function randomTrainer(zone, rng = Math.random, cap = MAX_LEVEL) {
   const size = randInt(1, Math.min(4, 1 + zone.badges), rng);
   const team = Array.from({ length: size }, () => {
-    const sp = pickSpecies(zone, { legendaries: false, rng });
-    return generateCreature(sp, levelFor(zone, sp, rng), { shinyRate: 4096, rng });
+    const sp = pickSpecies(zone, { legendaries: false, rng, cap });
+    return fitToCap(generateCreature(sp, levelFor(zone, sp, rng, cap), { shinyRate: 4096, rng }), cap);
   });
   const name = `${pick(NPC_CLASSES, rng)} ${pick(NPC_NAMES, rng)}`;
   const money = Math.floor(team.reduce((a, c) => a + c.level, 0) * 28);

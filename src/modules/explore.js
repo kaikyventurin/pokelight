@@ -4,6 +4,7 @@ const { ZONES, ZONE, levelCap, cityOf } = require('../data/world');
 const { ITEMS } = require('../data/items');
 const { SPECIES } = require('../data/species');
 const { wildFor, randomTrainer, weighted, randInt } = require('../engine/generate');
+const creatures = require('../services/creatures');
 const scenes = require('../render/scenes');
 const cards = require('../render/cards');
 const ui = require('../util/v2');
@@ -35,7 +36,7 @@ async function home(i, notice) {
     ui.gallery('mapa.png'),
     ui.text([
       `Em cada exploração você pode encontrar **primais selvagens** para capturar, **treinadores** para batalhar, **itens** ou **moedas**.`,
-      `-# ${e('cadeado')} Em **${cityOf(t).name}** os selvagens vêm até o **Nv. ${levelCap(t)}**. Vença o ginásio da cidade para avançar e encontrar primais mais fortes.`,
+      `-# ${e('cadeado')} Em **${cityOf(t).name}** os selvagens vêm até o **Nv. ${levelCap(t)}**, no máximo 3 níveis acima do seu primal mais forte. Vença o ginásio da cidade para avançar e encontrar primais mais fortes.`,
       cd > 0 ? `${e('relogio')} Você pode explorar de novo ${ts(Date.now() + cd)}.` : `${e('sim')} Pronto para explorar!`
     ].join('\n')),
     ui.select(`x:go:${uid}`, 'Escolha a zona para explorar', zoneOptions(t)),
@@ -66,12 +67,12 @@ async function go(i, zoneId) {
   const roll = Math.random() * 100;
 
   if (roll < 64) {
-    const { creature } = wildFor(zone.id, { cap: levelCap(t), shinyRate: cfg.spawn.shinyRate, legendaries: cfg.spawn.legendaries, legendaryMult: cfg.spawn.legendaryMult });
+    const { creature } = wildFor(zone.id, { cap: await creatures.encounterCap(i.guildId, t), shinyRate: cfg.spawn.shinyRate, legendaries: cfg.spawn.legendaries, legendaryMult: cfg.spawn.legendaryMult });
     const doc = await battles.startWild(i, { creature, zone: zone.id, source: 'explore' });
     return battles.present(i, doc);
   }
   if (roll < 82) {
-    const npc = randomTrainer(zone);
+    const npc = randomTrainer(zone, Math.random, await creatures.encounterCap(i.guildId, t));
     const doc = await battles.startNpc(i, { npc, zone: zone.id, context: { source: 'explore' } });
     return battles.present(i, doc);
   }

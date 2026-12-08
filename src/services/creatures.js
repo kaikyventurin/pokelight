@@ -112,4 +112,14 @@ function evolve(c, to) {
 
 const canEvolveByLevel = c => !c.evolutionLock && !c.isEgg ? evolutionFor(c.speciesId, { level: c.level }) : null;
 
-module.exports = { PARTY_MAX, BOX_SIZE, nameOf, statsOf, party, box, boxCount, getOwned, refreshCare, give, normalizeSlots, heal, syncFromBattler, addXp, levelTo, evolve, canEvolveByLevel };
+// Nível máximo dos selvagens e treinadores aleatórios para este jogador: o limite da cidade, mas nunca muito
+// acima do primal mais forte da equipe (assim quem acabou de chegar a uma cidade não enfrenta o teto dela).
+const ENCOUNTER_MARGIN = 3;
+async function encounterCap(guildId, t) {
+  const { levelCap } = require('../data/world');
+  const team = (await party(guildId, t.userId)).filter(c => !c.isEgg);
+  const top = team.reduce((a, c) => Math.max(a, c.level), 0) || 5;
+  return Math.max(2, Math.min(levelCap(t), top + ENCOUNTER_MARGIN));
+}
+
+module.exports = { PARTY_MAX, BOX_SIZE, nameOf, statsOf, party, box, boxCount, getOwned, refreshCare, give, normalizeSlots, heal, syncFromBattler, addXp, levelTo, evolve, canEvolveByLevel, encounterCap };
