@@ -7,7 +7,7 @@ const { MOVES } = require('../data/moves');
 const { TYPES } = require('../data/types');
 const { STATUS, ITEMS } = require('../data/items');
 const { NATURES, STAT_NAMES, ZONE, ARENAS } = require('../data/world');
-const { SKINS, HAIR_COLORS, OUTFITS, THEMES, TITLES } = require('../data/cosmetics');
+const { THEMES, TITLES } = require('../data/cosmetics');
 const { calcStats, xpForLevel, MAX_LEVEL } = require('../engine/stats');
 const { mood, healthLabel, isSleeping } = require('../engine/care');
 const { ICONS, ITEM_ICON, strip } = require('../util/emojis');
@@ -359,60 +359,8 @@ async function teamCard(party, { trainerName = '', arts = {} } = {}) {
   return C.encode(canvas);
 }
 
-// ── Treinador (avatar desenhado) ──
-function drawTrainer(ctx, cx, cy, s, look) {
-  const skin = (SKINS.find(x => x.id === look.skin) || SKINS[1]).color;
-  const hairC = (HAIR_COLORS.find(x => x.id === look.hairColor) || HAIR_COLORS[1]).color;
-  const outfit = OUTFITS.find(x => x.id === look.outfit) || OUTFITS[0];
-  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
-  ctx.lineJoin = 'round';
-  const outline = 'rgba(10,4,24,0.9)';
-  // sombra
-  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(0, 150, 70, 14, 0, 0, Math.PI * 2); ctx.fill();
-  // pernas
-  ctx.fillStyle = '#1f1638';
-  C.roundRect(ctx, -34, 80, 28, 70, 10); ctx.fill(); C.roundRect(ctx, 6, 80, 28, 70, 10); ctx.fill();
-  ctx.fillStyle = '#fff'; C.roundRect(ctx, -38, 138, 36, 14, 6); ctx.fill(); C.roundRect(ctx, 2, 138, 36, 14, 6); ctx.fill();
-  // cabelo longo atrás
-  if (['longo', 'rabo', 'cacheado'].includes(look.hair)) {
-    ctx.fillStyle = hairC;
-    if (look.hair === 'longo') { C.roundRect(ctx, -58, -70, 116, 130, 40); ctx.fill(); }
-    if (look.hair === 'rabo') { ctx.beginPath(); ctx.ellipse(52, -30, 18, 46, 0.4, 0, Math.PI * 2); ctx.fill(); }
-    if (look.hair === 'cacheado') for (const [x, y] of [[-52, -40], [52, -40], [-56, 0], [56, 0]]) { ctx.beginPath(); ctx.arc(x, y, 20, 0, Math.PI * 2); ctx.fill(); }
-  }
-  // corpo
-  ctx.fillStyle = outfit.color; ctx.strokeStyle = outline; ctx.lineWidth = 3;
-  C.roundRect(ctx, -48, 10, 96, 84, 26); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = outfit.accent; C.roundRect(ctx, -48, 46, 96, 10, 4); ctx.fill();
-  if (look.accessory === 'faixa') { ctx.fillStyle = '#fcd34d'; ctx.save(); ctx.rotate(-0.6); ctx.fillRect(-70, 30, 140, 12); ctx.restore(); }
-  // braços
-  ctx.fillStyle = outfit.color;
-  C.roundRect(ctx, -70, 16, 24, 64, 12); ctx.fill(); ctx.stroke(); C.roundRect(ctx, 46, 16, 24, 64, 12); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(-58, 84, 11, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(58, 84, 11, 0, Math.PI * 2); ctx.fill();
-  // cabeça
-  ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(0, -30, 50, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  // olhos
-  ctx.fillStyle = '#1b1030';
-  ctx.beginPath(); ctx.ellipse(-18, -26, 7, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.ellipse(18, -26, 7, 10, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-16, -30, 2.5, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(20, -30, 2.5, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(244,114,182,0.45)'; ctx.beginPath(); ctx.ellipse(-30, -8, 9, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.ellipse(30, -8, 9, 5, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#3b1d2e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -10, 10, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
-  // cabelo frente
-  ctx.fillStyle = hairC; ctx.strokeStyle = outline; ctx.lineWidth = 2.5;
-  if (look.hair !== 'careca') {
-    ctx.beginPath();
-    if (look.hair === 'espetado') { ctx.moveTo(-52, -36); for (let i = 0; i <= 6; i++) { const x = -52 + i * 17.3; ctx.lineTo(x, i % 2 ? -100 : -66); } ctx.lineTo(52, -36); ctx.quadraticCurveTo(0, -56, -52, -36); }
-    else { ctx.moveTo(-52, -30); ctx.quadraticCurveTo(-56, -92, 0, -86); ctx.quadraticCurveTo(56, -92, 52, -30); ctx.quadraticCurveTo(20, -58, -10, -46); ctx.quadraticCurveTo(-30, -40, -52, -30); }
-    ctx.fill(); ctx.stroke();
-  }
-  // acessórios
-  if (look.accessory === 'bone') { ctx.fillStyle = outfit.color; ctx.beginPath(); ctx.arc(0, -56, 46, Math.PI, 0); ctx.fill(); ctx.stroke(); C.roundRect(ctx, -4, -62, 70, 12, 6); ctx.fill(); ctx.stroke(); }
-  if (look.accessory === 'gorro') { ctx.fillStyle = outfit.accent; ctx.beginPath(); ctx.arc(0, -60, 48, Math.PI, 0); ctx.fill(); ctx.stroke(); ctx.fillStyle = outfit.color; ctx.beginPath(); ctx.arc(0, -112, 12, 0, Math.PI * 2); ctx.fill(); }
-  if (look.accessory === 'chapeu') { ctx.fillStyle = '#7c5a3a'; ctx.beginPath(); ctx.ellipse(0, -66, 80, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); C.roundRect(ctx, -40, -110, 80, 48, 16); ctx.fill(); ctx.stroke(); ctx.fillStyle = outfit.accent; ctx.fillRect(-40, -76, 80, 8); }
-  if (look.accessory === 'coroa') { ctx.fillStyle = '#fcd34d'; ctx.beginPath(); ctx.moveTo(-36, -76); ctx.lineTo(-36, -112); ctx.lineTo(-18, -92); ctx.lineTo(0, -118); ctx.lineTo(18, -92); ctx.lineTo(36, -112); ctx.lineTo(36, -76); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-  if (look.accessory === 'oculos') { ctx.strokeStyle = '#111'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(-18, -26, 14, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.arc(18, -26, 14, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-4, -26); ctx.lineTo(4, -26); ctx.stroke(); }
-  ctx.restore();
-}
+// ── Treinador (avatar desenhado em src/render/trainer.js) ──
+const { drawTrainer } = require('./trainer');
 
 async function trainerCard(t, { party = [], arts = {}, avatarName } = {}) {
   const { canvas, ctx, W, H } = C.make(1000, 600);
@@ -470,11 +418,18 @@ async function trainerCard(t, { party = [], arts = {}, avatarName } = {}) {
 
 // Prévia de personalização (só o avatar)
 async function avatarPreview(look) {
-  const { canvas, ctx, W, H } = C.make(420, 460);
+  const { canvas, ctx, W, H } = C.make(440, 540);
   const theme = THEMES.find(x => x.id === look.theme) || THEMES[0];
   C.background(ctx, W, H, theme.colors);
   C.frame(ctx, W, H, 'VISUAL');
-  drawTrainer(ctx, 210, 250, 1.2, look);
+  // holofote e plataforma
+  const g = ctx.createRadialGradient(220, 300, 20, 220, 300, 230);
+  g.addColorStop(0, 'rgba(196,181,253,0.35)'); g.addColorStop(1, 'rgba(196,181,253,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 80, W, H - 80);
+  ctx.save(); ctx.beginPath(); ctx.ellipse(220, 486, 120, 22, 0, 0, Math.PI * 2);
+  const pg = ctx.createLinearGradient(0, 464, 0, 508); pg.addColorStop(0, 'rgba(167,139,250,0.45)'); pg.addColorStop(1, 'rgba(76,29,149,0.25)');
+  ctx.fillStyle = pg; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(221,214,254,0.55)'; ctx.stroke(); ctx.restore();
+  drawTrainer(ctx, 220, 302, 1.2, look);
   return C.encode(canvas);
 }
 

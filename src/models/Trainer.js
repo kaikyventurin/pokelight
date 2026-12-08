@@ -10,6 +10,7 @@ const TrainerSchema = new Schema({
     skin: { type: String, default: 'media' },
     hair: { type: String, default: 'curto' },
     hairColor: { type: String, default: 'castanho' },
+    eyes: { type: String, default: 'castanho' },
     outfit: { type: String, default: 'aventureiro' },
     accessory: { type: String, default: 'nenhum' },
     theme: { type: String, default: 'meia_noite' },

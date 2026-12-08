@@ -6,7 +6,7 @@ const Creature = require('../models/Creature');
 const Battle = require('../models/Battle');
 const Trade = require('../models/Trade');
 const Spawn = require('../models/Spawn');
-const { SKINS, HAIR_STYLES, HAIR_COLORS, OUTFITS, ACCESSORIES, THEMES, TITLES, meetsReq } = require('../data/cosmetics');
+const { SKINS, HAIR_STYLES, HAIR_COLORS, EYE_COLORS, OUTFITS, ACCESSORIES, THEMES, TITLES, meetsReq } = require('../data/cosmetics');
 const cards = require('../render/cards');
 const pf = require('../render/profile');
 const { SPECIES } = require('../data/species');
@@ -26,11 +26,14 @@ const FIELDS = {
   skin: { label: 'Tom de pele', list: SKINS, icon: 'paleta' },
   hair: { label: 'Cabelo', list: HAIR_STYLES, icon: 'perfil' },
   hairColor: { label: 'Cor do cabelo', list: HAIR_COLORS, icon: 'paleta' },
+  eyes: { label: 'Cor dos olhos', list: EYE_COLORS, icon: 'paleta' },
   outfit: { label: 'Roupa', list: OUTFITS, icon: 'roupa' },
   accessory: { label: 'Acessório', list: ACCESSORIES, icon: 'brilhinho' },
   theme: { label: 'Tema do cartão', list: THEMES, icon: 'imagem' },
   title: { label: 'Título', list: TITLES, icon: 'premio' }
 };
+
+const LOOK_KEYS = ['skin', 'hair', 'hairColor', 'eyes', 'outfit', 'accessory'];
 
 const TABS = {
   resumo: { label: 'Resumo', icon: 'perfil' },
@@ -163,7 +166,7 @@ async function look(i, notice) {
     ui.hero('roupa', 'Personalizar visual', 'As mudanças aparecem na hora no seu cartão de treinador'),
     notice ? ui.text(notice) : null,
     ui.gallery('visual.png'),
-    ...['skin', 'hair', 'hairColor', 'outfit', 'accessory'].map(k => fieldSelect(uid, k, t)),
+    ...LOOK_KEYS.map(k => fieldSelect(uid, k, t)),
     ui.row(ui.btn(`pf:title:${uid}`, 'Título e tema', { icon: 'premio' }), ui.btn(`pf:rand:${uid}`, 'Aleatório', { icon: 'atualizar' }), ui.btn(`pf:view:${uid}:${uid}`, 'Ver cartão', { style: 'success', icon: 'perfil' }), menuBtn(uid))
   ), { files: [ui.file(img, 'visual.png')] }));
 }
@@ -197,7 +200,7 @@ async function set(i, key) {
 
 async function randomize(i) {
   const t = await trainers.requireTrainer(i);
-  for (const k of ['skin', 'hair', 'hairColor', 'outfit', 'accessory']) {
+  for (const k of LOOK_KEYS) {
     const opts = FIELDS[k].list.filter(o => meetsReq(o.req, t));
     t.look[k] = opts[Math.floor(Math.random() * opts.length)].id;
   }

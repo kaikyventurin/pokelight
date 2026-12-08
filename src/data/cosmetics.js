@@ -13,6 +13,8 @@ const HAIR_STYLES = [
   { id: 'longo', name: 'Longo' },
   { id: 'rabo', name: 'Rabo de cavalo' },
   { id: 'cacheado', name: 'Cacheado' },
+  { id: 'chanel', name: 'Chanel' },
+  { id: 'coque', name: 'Coque' },
   { id: 'careca', name: 'Raspado' }
 ];
 const HAIR_COLORS = [
@@ -25,6 +27,16 @@ const HAIR_COLORS = [
   { id: 'rosa', name: 'Rosa', color: '#f472b6' },
   { id: 'verde', name: 'Verde', color: '#22c55e' },
   { id: 'roxo', name: 'Roxo', color: '#8b5cf6' }
+];
+const EYE_COLORS = [
+  { id: 'castanho', name: 'Castanhos', color: '#7a4a2a' },
+  { id: 'preto', name: 'Pretos', color: '#2d2433' },
+  { id: 'mel', name: 'Mel', color: '#c08a2e' },
+  { id: 'verde', name: 'Verdes', color: '#2f9b55' },
+  { id: 'azul', name: 'Azuis', color: '#2f78d6' },
+  { id: 'cinza', name: 'Cinzentos', color: '#7d8796' },
+  { id: 'roxo', name: 'Roxos', color: '#8b5cf6' },
+  { id: 'vermelho', name: 'Vermelhos', color: '#d43c4c' }
 ];
 const OUTFITS = [
   { id: 'aventureiro', name: 'Aventureiro', color: '#2563eb', accent: '#f8fafc' },
@@ -77,4 +89,4 @@ function meetsReq(req, t) {
   return true;
 }
 
-module.exports = { SKINS, HAIR_STYLES, HAIR_COLORS, OUTFITS, ACCESSORIES, THEMES, TITLES, meetsReq };
+module.exports = { SKINS, HAIR_STYLES, HAIR_COLORS, EYE_COLORS, OUTFITS, ACCESSORIES, THEMES, TITLES, meetsReq };

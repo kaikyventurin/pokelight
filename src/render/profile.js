@@ -224,7 +224,7 @@ async function avatarThumb(t, lv) {
   const rg = ctx.createRadialGradient(128, 120, 10, 128, 120, 130);
   rg.addColorStop(0, 'rgba(196,181,253,0.45)'); rg.addColorStop(1, 'rgba(196,181,253,0)');
   ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
-  drawTrainer(ctx, 128, 150, 0.95, t.look || {});
+  drawTrainer(ctx, 140, 214, 1.4, t.look || {}); // retrato de busto
   ctx.restore();
   C.roundRect(ctx, 3, 3, W - 6, H - 6, 38); ctx.strokeStyle = THEME.gold; ctx.lineWidth = 5; ctx.stroke();
   if (lv) levelBadge(ctx, 52, 52, 34, lv.level);

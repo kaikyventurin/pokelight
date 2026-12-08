@@ -35,7 +35,7 @@ Também existem:
 | Itens | Loja, Mochila | Comprar, vender e usar: cápsulas, curas, comidas, cristais de evolução, Fruto Ancestral, Essência Genética e outros |
 | Mercador Viajante | Mais sistemas | 4 ofertas novas por dia (iguais no servidor): 3 itens com desconto e 1 item raro que a loja não vende, com estoque por jogador |
 | Códex | Códex | Registro de 300 espécies (linhas de 1 a 3 estágios, 15 lendários e 3 míticos), onde encontrar cada uma, linha evolutiva, páginas por número e recompensas até as 300 |
-| Perfil | `/perfil`, Perfil, Ver treinador | Imagem com avatar desenhado pelo bot, nível de treinador e barra de XP, moedas, estatísticas, insígnias e equipe com níveis. Abas de Equipe, Conquistas e Missões. Personalização (pele, cabelo, cor, roupa, acessório, tema e título) e exclusão da conta |
+| Perfil | `/perfil`, Perfil, Ver treinador | Imagem com avatar desenhado pelo bot, nível de treinador e barra de XP, moedas, estatísticas, insígnias e equipe com níveis. Abas de Equipe, Conquistas e Missões. Personalização (pele, 8 penteados, cor do cabelo, cor dos olhos, roupa, acessório, tema e título) e exclusão da conta |
 | Nível de treinador | `/perfil` | Sobe com capturas, vitórias, expedições, cuidados, evoluções, insígnias, Códex, missões e conquistas (até o nível 100) |
 | Conquistas | `/perfil` → Conquistas | 15 conquistas com até 4 níveis cada (inclui Alpinista, da Torre). Cada nível dá moedas e XP de treinador |
 | Missões | `/perfil` → Missões, Missões | 3 missões diárias e 1 semanal (renovam à meia-noite de Brasília e na segunda-feira), com moedas, itens e XP |
