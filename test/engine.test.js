@@ -220,12 +220,17 @@ test('limite de nível por cidade', () => {
   assert.ok(Object.values(MIN_LEVEL).every(v => v >= 1 && v <= 120));
 });
 
-test('Códex com 300 espécies coerentes', () => {
-  const { SPECIES: ALL, STARTERS } = require('../src/data/species');
+test('Códex com 50 famílias, todas com linha evolutiva', () => {
+  const { SPECIES: ALL, STARTERS, baseForm } = require('../src/data/species');
+  const { REMOVED } = require('../src/data/removed');
   const { learnset } = require('../src/engine/stats');
   const list = Object.values(ALL);
-  assert.strictEqual(list.length, 300);
-  assert.strictEqual(new Set(list.map(s => s.name.toLowerCase())).size, 300, 'nomes únicos');
+  const families = new Set(list.filter(s => !['lendario', 'mitico'].includes(s.rarity)).map(s => baseForm(s.id)));
+  assert.strictEqual(families.size, 50);
+  for (const b of families) assert.ok(ALL[b].evo, `${b} sem linha evolutiva`);
+  assert.strictEqual(new Set(list.map(s => s.name.toLowerCase())).size, list.length, 'nomes únicos');
+  // toda espécie retirada tem substituta válida para os dados salvos
+  for (const [old, to] of Object.entries(REMOVED)) { assert.ok(!ALL[old], old); assert.ok(ALL[to], `${old} → ${to}`); }
   assert.strictEqual(STARTERS.length, 3);
   for (const sp of list) {
     assert.ok(sp.types.length >= 1 && sp.types.length <= 2, sp.id);

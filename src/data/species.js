@@ -98,23 +98,16 @@ S('morceguito', 'Morcegote', '🦇', ['vento', 'sombra'], [40, 45, 35, 30, 40, 5
 S('noctivo', 'Noctívago', '🦇', ['vento', 'sombra'], [75, 80, 70, 65, 75, 90], { rarity: 'incomum', egg: 'voo', yield: { spe: 2 }, desc: 'Navega no escuro total ouvindo o eco do próprio voo.' });
 S('florinha', 'Petalina', '🌸', ['luz', 'flora'], [40, 35, 45, 55, 60, 45], { evo: { to: 'petalis', item: 'cristal_solar' }, egg: 'planta', female: 0.75, yield: { spd: 1 }, desc: 'Dança com o vento espalhando pétalas perfumadas.' });
 S('petalis', 'Florália', '🌺', ['luz', 'flora'], [75, 60, 75, 100, 105, 65], { rarity: 'raro', egg: 'planta', female: 0.75, yield: { spd: 2 }, desc: 'Seu perfume acalma até os primais mais agressivos.' });
-S('coralino', 'Coralmente', '🪸', ['mare', 'mente'], [65, 55, 95, 65, 95, 35], { rarity: 'incomum', egg: 'agua', yield: { def: 1, spd: 1 }, desc: 'Forma recifes vivos e se comunica telepaticamente com cardumes.' });
 S('kitsu', 'Caudim', '🦊', ['neutro'], [55, 55, 50, 45, 65, 55], { rarity: 'raro', evo: { to: 'kitsunar', item: 'cristal_lunar' }, yield: { spd: 1 }, desc: 'Uma raposinha curiosa que segue viajantes por dias apenas para observá-los.' });
 S('kitsunar', 'Kitsunar', '🦊', ['espectro', 'mente'], [65, 60, 60, 110, 95, 110], { rarity: 'epico', yield: { spa: 2 }, desc: 'Banhado pela lua cheia, ganhou caudas etéreas que ilusionam seus inimigos.' });
-S('mosquix', 'Zunzum', '🦟', ['toxina', 'vento'], [65, 85, 55, 70, 60, 110], { rarity: 'incomum', egg: 'inseto', yield: { spe: 2 }, desc: 'Seu zumbido é tão agudo que desorienta presas maiores.' });
 S('cactinho', 'Espinhito', '🌵', ['flora'], [50, 85, 40, 85, 40, 35], { evo: { to: 'cactuspina', level: 32 }, egg: 'planta', yield: { atk: 1 }, desc: 'Guarda água por semanas. Abraçá-lo não é uma boa ideia.' });
 S('cactuspina', 'Espantacacto', '🌵', ['flora', 'sombra'], [70, 115, 60, 115, 60, 55], { rarity: 'raro', egg: 'planta', yield: { atk: 1, spa: 1 }, desc: 'Vagueia pelo deserto à noite como um espantalho sombrio.' });
-S('polvix', 'Tentinta', '🐙', ['mare', 'sombra'], [75, 90, 70, 85, 70, 65], { rarity: 'raro', egg: 'agua', yield: { atk: 1, spa: 1 }, desc: 'Muda de cor para se camuflar e solta tinta escura para fugir.' });
 S('lobisco', 'Uivinho', '🐺', ['sombra'], [35, 55, 35, 30, 30, 35], { evo: { to: 'lobravo', level: 18 }, yield: { atk: 1 }, desc: 'Uiva para a lua minguante. Muito leal à sua matilha.' });
 S('lobravo', 'Lobravo', '🐺', ['sombra', 'bruto'], [70, 90, 70, 60, 60, 70], { rarity: 'incomum', yield: { atk: 2 }, desc: 'Líder de matilha que enfrenta qualquer ameaça de frente.' });
-S('bufador', 'Marrudo', '🐂', ['neutro', 'bruto'], [75, 100, 95, 40, 70, 110], { rarity: 'incomum', female: 0, yield: { atk: 1, spe: 1 }, desc: 'Investe de cabeça contra tudo que se move. Nunca recua.' });
-S('bonequim', 'Bonecalma', '🎎', ['espectro', 'luz'], [64, 115, 65, 83, 63, 65], { rarity: 'raro', egg: 'amorfo', female: 0.5, yield: { atk: 2 }, desc: 'Um boneco antigo que ganhou vida. Procura a criança que um dia o perdeu.' });
-S('cristalito', 'Prismente', '💎', ['metal', 'mente'], [60, 70, 100, 90, 100, 40], { rarity: 'raro', egg: 'mineral', female: null, yield: { def: 1, spd: 1 }, desc: 'Um cristal pensante que reflete a luz em padrões hipnóticos.' });
 
-// ── Novas linhas, espécies únicas e lendários (species_more.js) ──
+// ── Novas linhas evolutivas (species_more.js) ──
 const more = require('./species_more');
 const HABITAT = more.register(S);
-more.legends(S);
 
 // ── Lendários e míticos originais ──────────────────────────
 S('ignivar', 'Ignivar', '🔥', ['chama', 'luz'], [100, 120, 90, 130, 100, 100], { rarity: 'lendario', growth: 'lento', egg: 'indef', female: null, yield: { spa: 3 }, signature: [[1, 'ignicao_primordial']], desc: 'Guardião do fogo primordial. Sua chama nunca se apagou desde o início dos tempos.' });

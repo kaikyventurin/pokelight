@@ -6,6 +6,7 @@ const mongoose = require('mongoose');
 const router = require('./router');
 const emojis = require('./util/emojis');
 const spawner = require('./services/spawner');
+const { runMigrations } = require('./services/migrate');
 const { ensureFonts } = require('./render/canvas');
 
 const TOKEN = process.env.DISCORD_TOKEN || process.env.TOKEN;
@@ -88,5 +89,6 @@ for (const sig of ['SIGINT', 'SIGTERM']) {
   mongoose.set('strictQuery', true);
   await mongoose.connect(MONGO, { serverSelectionTimeoutMS: 20_000 });
   console.log('[Primalis] MongoDB conectado.');
+  await runMigrations();
   await connect(prefixEnabled);
 })().catch(err => { console.error('[Primalis] Falha ao iniciar:', err); process.exit(1); });

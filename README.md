@@ -34,7 +34,7 @@ Também existem:
 | Criadouro | Criadouro | Casal compatível gera ovos com genes herdados. Também abre o Ovo Misterioso |
 | Itens | Loja, Mochila | Comprar, vender e usar: cápsulas, curas, comidas, cristais de evolução, Fruto Ancestral, Essência Genética e outros |
 | Mercador Viajante | Mais sistemas | 4 ofertas novas por dia (iguais no servidor): 3 itens com desconto e 1 item raro que a loja não vende, com estoque por jogador |
-| Códex | Códex | Registro de 300 espécies (linhas de 1 a 3 estágios, 15 lendários e 3 míticos), onde encontrar cada uma, linha evolutiva, páginas por número e recompensas até as 300 |
+| Códex | Códex | Registro de 138 espécies: 50 famílias, todas com linha evolutiva de 2 ou 3 estágios, mais 4 lendários e 1 mítico. Mostra onde encontrar cada uma, a linha evolutiva, páginas por número e recompensas até completar o Códex |
 | Perfil | `/perfil`, Perfil, Ver treinador | Imagem com avatar desenhado pelo bot, nível de treinador e barra de XP, moedas, estatísticas, insígnias e equipe com níveis. Abas de Equipe, Conquistas e Missões. Personalização (pele, 8 penteados, cor do cabelo, cor dos olhos, roupa, acessório, tema e título) e exclusão da conta |
 | Nível de treinador | `/perfil` | Sobe com capturas, vitórias, expedições, cuidados, evoluções, insígnias, Códex, missões e conquistas (até o nível 100) |
 | Conquistas | `/perfil` → Conquistas | 15 conquistas com até 4 níveis cada (inclui Alpinista, da Torre). Cada nível dá moedas e XP de treinador |
@@ -59,7 +59,7 @@ Também existem:
 
 ## Artes das espécies
 
-Cada uma das 300 espécies, e cada evolução, tem uma ilustração vetorial própria desenhada pelo bot (`src/render/art`): corpo, proporções, cores e detalhes de elemento mudam por espécie e por estágio, e os lendários ganham aura. Para trocar por uma arte enviada no repositório, coloque `assets/primais/<id>.png`. Para usar ilustrações por servidor, vá em **/painel → Artes das espécies**, escolha a espécie e cole o link direto da imagem (PNG/JPG/WebP, de preferência 512×512 com fundo transparente). A arte passa a aparecer em todas as imagens: ficha, batalhas, aparições, expedições, equipe, caixa, trocas e Códex.
+Cada uma das 138 espécies, e cada evolução, tem uma ilustração vetorial própria desenhada pelo bot (`src/render/art`): corpo, proporções, cores e detalhes de elemento mudam por espécie e por estágio, e os lendários ganham aura. Para trocar por uma arte enviada no repositório, coloque `assets/primais/<id>.png`. Para usar ilustrações por servidor, vá em **/painel → Artes das espécies**, escolha a espécie e cole o link direto da imagem (PNG/JPG/WebP, de preferência 512×512 com fundo transparente). A arte passa a aparecer em todas as imagens: ficha, batalhas, aparições, expedições, equipe, caixa, trocas e Códex.
 
 ## Desenvolvimento
 

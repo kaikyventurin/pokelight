@@ -49,7 +49,7 @@ const ACHIEVEMENTS = [
   { id: 'trade', name: 'Negociante', icon: 'troca', value: stat('trades'), goals: [1, 10, 50], text: n => `Faça ${n} trocas` },
   { id: 'shiny', name: 'Olho de Lince', icon: 'brilho', value: stat('shinies'), goals: [1, 5, 20], text: n => `Consiga ${n} primais brilhantes` },
   { id: 'evo', name: 'Metamorfose', icon: 'magia', value: stat('evolutions'), goals: [5, 30, 100], text: n => `Evolua ${n} primais` },
-  { id: 'codex', name: 'Pesquisador', icon: 'codex', value: t => t.codex?.caught?.length || 0, goals: [10, 35, 150, TOTAL_SPECIES], text: n => `Registre ${n} espécies no Códex` },
+  { id: 'codex', name: 'Pesquisador', icon: 'codex', value: t => t.codex?.caught?.length || 0, goals: [10, 35, 80, TOTAL_SPECIES], text: n => `Registre ${n} espécies no Códex` },
   { id: 'badge', name: 'Conquistador', icon: 'insignia', value: t => t.badges?.length || 0, goals: [1, 4, 8], text: n => `Conquiste ${n} insígnias` },
   { id: 'tower', name: 'Alpinista', icon: 'castelo', value: t => t.tower?.best || 0, goals: [5, 15, 30, 50], text: n => `Chegue ao andar ${n} da Torre Primal` },
   { id: 'league', name: 'Lenda', icon: 'coroa', value: t => t.leagueWins || 0, goals: [1, 5], text: n => `Vença a Liga ${n}×` },

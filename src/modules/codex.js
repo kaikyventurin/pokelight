@@ -16,15 +16,13 @@ const { menuBtn } = require('./common');
 const PER_PAGE = 20;
 const MILESTONES = [
   { at: 5, money: 2000, items: [['super_capsula', 5]] },
-  { at: 15, money: 5000, items: [['ultra_capsula', 5], ['ensopado', 3]] },
-  { at: 30, money: 12000, items: [['ultra_capsula', 10], ['essencia_genetica', 1]] },
-  { at: 50, money: 25000, items: [['fruto_ancestral', 3], ['pergaminho_temperamento', 1]] },
-  { at: 68, money: 60000, items: [['capsula_mestra', 1], ['ovo_misterioso', 2]] },
-  { at: 100, money: 90000, items: [['fruto_ancestral', 5], ['ovo_misterioso', 2]] },
-  { at: 150, money: 140000, items: [['capsula_mestra', 1], ['essencia_genetica', 3]] },
-  { at: 200, money: 200000, items: [['capsula_mestra', 2], ['pergaminho_temperamento', 3]] },
-  { at: 250, money: 300000, items: [['capsula_mestra', 3], ['ovo_misterioso', 5]] },
-  { at: 300, money: 500000, items: [['capsula_mestra', 5], ['fruto_ancestral', 10]] }
+  { at: 15, money: 6000, items: [['ultra_capsula', 5], ['ensopado', 3]] },
+  { at: 30, money: 15000, items: [['ultra_capsula', 10], ['essencia_genetica', 1]] },
+  { at: 50, money: 35000, items: [['fruto_ancestral', 3], ['pergaminho_temperamento', 1]] },
+  { at: 75, money: 80000, items: [['capsula_mestra', 1], ['ovo_misterioso', 2]] },
+  { at: 100, money: 150000, items: [['fruto_ancestral', 5], ['essencia_genetica', 3]] },
+  { at: 120, money: 250000, items: [['capsula_mestra', 2], ['pergaminho_temperamento', 3]] },
+  { at: 138, money: 500000, items: [['capsula_mestra', 5], ['fruto_ancestral', 10]] }
 ];
 
 function chain(id) {
