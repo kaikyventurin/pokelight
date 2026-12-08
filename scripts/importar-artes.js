@@ -1,10 +1,12 @@
 'use strict';
-// Importa as artes geradas no Gemini: cada imagem em assets/gemini/NN.png traz uma família inteira
-// (estágios lado a lado, do menor para o maior, em fundo branco). O script remove o fundo, separa cada
-// estágio pelas faixas vazias entre eles e salva assets/primais/<id>.png (512×512, fundo transparente).
+// Importa as artes geradas no Gemini para assets/primais/<id>.png (512×512, fundo transparente).
+// Formato principal: assets/gemini/folhaNN.png, uma folha com 3 famílias, uma por linha, cada linha com os
+// estágios lado a lado (do menor para o maior) em fundo branco. A folha 1 traz as famílias 1 a 3, a 2 traz
+// 4 a 6, e assim por diante. Também aceita assets/gemini/NN.png com uma família só (a família NN).
+// O script remove o fundo, separa linhas e estágios pelas faixas vazias e recorta cada criatura.
 //   npm run artes            importa tudo o que estiver em assets/gemini
-//   npm run artes -- 7 12    importa só as famílias 7 e 12
-//   npm run artes -- lista   mostra a numeração das famílias
+//   npm run artes -- 7 12    importa só as famílias 7 e 12 (da folha ou do arquivo avulso)
+//   npm run artes -- lista   mostra a numeração das famílias e das folhas
 const fs = require('fs');
 const path = require('path');
 const { createCanvas, loadImage } = require('@napi-rs/canvas');
@@ -15,6 +17,7 @@ const IN = path.join(ROOT, 'assets', 'gemini');
 const OUT = path.join(ROOT, 'assets', 'primais');
 const SIZE = 512;
 const MARGIN = 18;
+const PER_SHEET = 3;
 
 // famílias na ordem do Códex (a mesma numeração da página de prompts)
 function families() {
@@ -27,8 +30,8 @@ function families() {
   return [...map.values()];
 }
 
-function findFile(n) {
-  const names = [String(n).padStart(2, '0'), String(n)];
+function findFile(n, prefix = '') {
+  const names = [prefix + String(n).padStart(2, '0'), prefix + String(n)];
   for (const name of names) for (const ext of ['png', 'jpg', 'jpeg', 'webp']) {
     const f = path.join(IN, `${name}.${ext}`);
     if (fs.existsSync(f)) return f;
@@ -75,24 +78,20 @@ function removeBackground(img) {
   return { cv, px, W, H };
 }
 
-// Separa os estágios pelas colunas vazias. Se houver mais faixas que estágios (chamas, brilhos soltos),
-// junta as faixas separadas pelos menores vãos; se houver menos (personagens encostados), divide a maior.
-function splitColumns(px, W, H, n) {
-  const col = new Array(W).fill(0);
-  for (let x = 0; x < W; x++) {
-    let c = 0;
-    for (let y = 0; y < H; y++) if (px[(y * W + x) * 4 + 3] > 60) c++;
-    col[x] = c;
-  }
-  const minFill = Math.max(2, H * 0.004);
+// Divide um perfil (pixels ocupados por coluna ou por linha) em n faixas, usando os vãos vazios. Se houver
+// mais faixas que o esperado (chamas, brilhos soltos), junta as separadas pelos menores vãos; se houver
+// menos (criaturas encostadas), corta a maior faixa no ponto mais vazio do seu meio.
+function bands(prof, n) {
+  const max = Math.max(...prof);
+  const minFill = Math.max(2, max * 0.01);
   let runs = [];
   let start = -1;
-  for (let x = 0; x <= W; x++) {
-    const on = x < W && col[x] >= minFill;
+  for (let x = 0; x <= prof.length; x++) {
+    const on = x < prof.length && prof[x] >= minFill;
     if (on && start < 0) start = x;
     if (!on && start >= 0) { runs.push([start, x - 1]); start = -1; }
   }
-  const mass = r => col.slice(r[0], r[1] + 1).reduce((a, b) => a + b, 0);
+  const mass = r => prof.slice(r[0], r[1] + 1).reduce((a, b) => a + b, 0);
   const total = runs.reduce((a, r) => a + mass(r), 0);
   runs = runs.filter(r => mass(r) > total * 0.004);
   while (runs.length > n) {
@@ -106,16 +105,28 @@ function splitColumns(px, W, H, n) {
     const [a, b] = runs[k];
     let cut = Math.round((a + b) / 2);
     let low = Infinity;
-    for (let x = Math.round(a + (b - a) * 0.3); x <= Math.round(a + (b - a) * 0.7); x++) if (col[x] < low) { low = col[x]; cut = x; }
+    for (let x = Math.round(a + (b - a) * 0.3); x <= Math.round(a + (b - a) * 0.7); x++) if (prof[x] < low) { low = prof[x]; cut = x; }
     runs.splice(k, 1, [a, cut], [cut + 1, b]);
   }
   return runs;
 }
 
-function cropTo512(cv, px, W, H, [x0, x1]) {
-  let y0 = H;
+const solid = (px, W, x, y) => px[(y * W + x) * 4 + 3] > 60;
+function rowProfile(px, W, H) {
+  const p = new Array(H).fill(0);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (solid(px, W, x, y)) p[y]++;
+  return p;
+}
+function colProfile(px, W, y0, y1) {
+  const p = new Array(W).fill(0);
+  for (let x = 0; x < W; x++) for (let y = y0; y <= y1; y++) if (solid(px, W, x, y)) p[x]++;
+  return p;
+}
+
+function cropTo512(cv, px, W, [x0, x1], [ry0, ry1]) {
+  let y0 = ry1 + 1;
   let y1 = -1;
-  for (let y = 0; y < H; y++) for (let x = x0; x <= x1; x++) if (px[(y * W + x) * 4 + 3] > 60) { if (y < y0) y0 = y; if (y > y1) y1 = y; break; }
+  for (let y = ry0; y <= ry1; y++) for (let x = x0; x <= x1; x++) if (solid(px, W, x, y)) { if (y < y0) y0 = y; if (y > y1) y1 = y; break; }
   if (y1 < 0) return null;
   const w = x1 - x0 + 1;
   const h = y1 - y0 + 1;
@@ -129,36 +140,66 @@ function cropTo512(cv, px, W, H, [x0, x1]) {
   return out.toBuffer('image/png');
 }
 
+// Recorta uma imagem com uma ou mais famílias (uma por linha). Devolve as famílias que não deram certo.
+async function importImage(file, fams) {
+  const { cv, px, W, H } = removeBackground(await loadImage(fs.readFileSync(file)));
+  const rows = fams.length === 1 ? [[0, H - 1]] : bands(rowProfile(px, W, H), fams.length);
+  if (rows.length !== fams.length) return fams;
+  const failed = [];
+  fams.forEach((fam, r) => {
+    const cols = bands(colProfile(px, W, rows[r][0], rows[r][1]), fam.length);
+    if (cols.length !== fam.length) { failed.push(fam); return; }
+    fam.forEach((id, j) => {
+      const png = cropTo512(cv, px, W, cols[j], rows[r]);
+      if (png) fs.writeFileSync(path.join(OUT, `${id}.png`), png);
+    });
+  });
+  return failed;
+}
+
 async function main() {
   const fams = families();
+  const sheets = Math.ceil(fams.length / PER_SHEET);
+  const pad = n => String(n).padStart(2, '0');
+  const label = k => `#${pad(k + 1)} ${fams[k].map(id => SPECIES[id].name).join(', ')}`;
   const args = process.argv.slice(2);
   if (args[0] === 'lista') {
-    fams.forEach((f, k) => console.log(`${String(k + 1).padStart(2, '0')}  ${f.map(id => `${SPECIES[id].name} (${id})`).join(' → ')}`));
+    fams.forEach((f, k) => {
+      if (k % PER_SHEET === 0) console.log(`\nfolha${pad(k / PER_SHEET + 1)}.png`);
+      console.log(`  ${pad(k + 1)}  ${f.map(id => `${SPECIES[id].name} (${id})`).join(' → ')}`);
+    });
     return;
   }
   if (!fs.existsSync(IN)) fs.mkdirSync(IN, { recursive: true });
   if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
-  const only = args.map(Number).filter(Boolean);
-  let done = 0;
-  const missing = [];
+  const only = new Set(args.map(Number).filter(Boolean));
+  const want = k => !only.size || only.has(k + 1);
+  const done = new Set();
+  const report = (ks, failed) => ks.forEach(k => {
+    if (failed.includes(fams[k])) console.log(`${label(k)}: não consegui separar os estágios (peça com mais espaço entre eles)`);
+    else { done.add(k); console.log(label(k)); }
+  });
+  // avulsos têm prioridade: servem para refazer uma família que saiu errada na folha
   for (let k = 0; k < fams.length; k++) {
-    const n = k + 1;
-    if (only.length && !only.includes(n)) continue;
-    const file = findFile(n);
-    if (!file) { missing.push(n); continue; }
-    const fam = fams[k];
-    const { cv, px, W, H } = removeBackground(await loadImage(fs.readFileSync(file)));
-    const runs = splitColumns(px, W, H, fam.length);
-    if (runs.length !== fam.length) { console.log(`#${n}: não encontrei ${fam.length} figuras separadas em ${path.basename(file)}`); continue; }
-    fam.forEach((id, j) => {
-      const png = cropTo512(cv, px, W, H, runs[j]);
-      if (png) fs.writeFileSync(path.join(OUT, `${id}.png`), png);
-    });
-    console.log(`#${n}: ${fam.map(id => SPECIES[id].name).join(', ')}`);
-    done++;
+    if (!want(k)) continue;
+    const file = findFile(k + 1);
+    if (file) report([k], await importImage(file, [fams[k]]));
   }
-  console.log(`\n${done} família(s) importada(s) para assets/primais.`);
-  if (missing.length && !only.length) console.log(`Ainda faltam: ${missing.map(n => String(n).padStart(2, '0')).join(', ')}`);
+  for (let sh = 0; sh < sheets; sh++) {
+    const ks = [];
+    for (let k = sh * PER_SHEET; k < Math.min(fams.length, (sh + 1) * PER_SHEET); k++) if (!done.has(k)) ks.push(k);
+    if (!ks.some(want)) continue;
+    const file = findFile(sh + 1, 'folha');
+    if (!file) continue;
+    const all = [];
+    for (let k = sh * PER_SHEET; k < Math.min(fams.length, (sh + 1) * PER_SHEET); k++) all.push(k);
+    const failed = await importImage(file, all.map(k => fams[k]));
+    if (failed.length === all.length && all.length > 1) { console.log(`folha${pad(sh + 1)}: não encontrei ${all.length} linhas separadas`); continue; }
+    report(ks.filter(want), failed);
+  }
+  const missing = fams.map((_, k) => k).filter(k => want(k) && !done.has(k));
+  console.log(`\n${done.size} família(s) importada(s) para assets/primais.`);
+  if (missing.length) console.log(`Sem arte ainda: ${missing.map(k => pad(k + 1)).join(', ')}`);
 }
 
 main().catch(err => { console.error(err); process.exit(1); });
