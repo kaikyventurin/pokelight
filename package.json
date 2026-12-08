@@ -12,6 +12,7 @@
     "deploy": "node src/deploy.js",
     "check": "node scripts/check.js",
     "preview": "node scripts/preview.js",
+    "artes": "node scripts/importar-artes.js",
     "test": "node --test"
   },
   "dependencies": {

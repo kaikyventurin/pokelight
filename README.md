@@ -59,7 +59,7 @@ Também existem:
 
 ## Artes das espécies
 
-Cada uma das 138 espécies, e cada evolução, tem uma ilustração vetorial própria desenhada pelo bot (`src/render/art`): corpo, proporções, cores e detalhes de elemento mudam por espécie e por estágio, e os lendários ganham aura. Para trocar por uma arte enviada no repositório, coloque `assets/primais/<id>.png`. Para usar ilustrações por servidor, vá em **/painel → Artes das espécies**, escolha a espécie e cole o link direto da imagem (PNG/JPG/WebP, de preferência 512×512 com fundo transparente). A arte passa a aparecer em todas as imagens: ficha, batalhas, aparições, expedições, equipe, caixa, trocas e Códex.
+Cada uma das 138 espécies, e cada evolução, tem uma ilustração vetorial própria desenhada pelo bot (`src/render/art`): corpo, proporções, cores e detalhes de elemento mudam por espécie e por estágio, e os lendários ganham aura. Para trocar por uma arte enviada no repositório, coloque `assets/primais/<id>.png`. Para artes feitas em lote num gerador de imagens (uma imagem por família, com os estágios lado a lado em fundo branco), salve-as como `assets/gemini/01.png`, `02.png`… e rode `npm run artes`: o script remove o fundo, separa cada estágio e salva os arquivos em `assets/primais` (`npm run artes -- lista` mostra a numeração das famílias). Para usar ilustrações por servidor, vá em **/painel → Artes das espécies**, escolha a espécie e cole o link direto da imagem (PNG/JPG/WebP, de preferência 512×512 com fundo transparente). A arte passa a aparecer em todas as imagens: ficha, batalhas, aparições, expedições, equipe, caixa, trocas e Códex.
 
 ## Desenvolvimento
 
@@ -68,5 +68,6 @@ npm install
 npm run check    # verifica dados, ícones e emojis
 npm test         # testes do motor do jogo
 npm run preview  # gera as imagens de exemplo em ./preview
+npm run artes    # importa as artes de assets/gemini para assets/primais
 npm start        # liga o bot (precisa do .env)
 ```
