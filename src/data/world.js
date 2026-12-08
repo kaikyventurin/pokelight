@@ -51,6 +51,21 @@ const ZONES = [
 ];
 const ZONE = Object.fromEntries(ZONES.map(z => [z.id, z]));
 
+// Espécies novas (species_more.js): a forma base vai para a zona de origem; formas evoluídas vão para a
+// primeira zona, a partir da de origem, cujo nível máximo alcança o nível em que evoluem.
+{
+  const { HABITAT = [] } = require('./species');
+  for (const [from, id, need] of HABITAT) {
+    const start = Math.max(0, ZONES.findIndex(z => z.id === from));
+    const zone = need ? ZONES.slice(start).find(z => z.levels[1] >= need) || ZONES[ZONES.length - 1] : ZONES[start];
+    if (!zone.species.includes(id)) zone.species.push(id);
+  }
+  // lendários que não estão em nenhuma zona aparecem no Santuário (os míticos só por evento/painel)
+  const { SPECIES } = require('./species');
+  const placed = new Set(ZONES.flatMap(z => z.species));
+  for (const sp of Object.values(SPECIES)) if (sp.rarity === 'lendario' && !placed.has(sp.id)) ZONE.santuario.species.push(sp.id);
+}
+
 // ── Arenas ──
 const ARENAS = [
   { id: 'a1', leader: 'Tobias', title: 'O Muro de Pedra', type: 'terra', badge: 'Insígnia Rocha', emoji: '🪨', money: 1500,

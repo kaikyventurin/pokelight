@@ -34,7 +34,7 @@ Também existem:
 | Criadouro | Criadouro | Casal compatível gera ovos com genes herdados. Também abre o Ovo Misterioso |
 | Itens | Loja, Mochila | Comprar, vender e usar: cápsulas, curas, comidas, cristais de evolução, Fruto Ancestral, Essência Genética e outros |
 | Mercador Viajante | Mais sistemas | 4 ofertas novas por dia (iguais no servidor): 3 itens com desconto e 1 item raro que a loja não vende, com estoque por jogador |
-| Códex | Códex | Registro de 73 espécies, onde encontrar cada uma, linha evolutiva e recompensas por marcos |
+| Códex | Códex | Registro de 300 espécies (linhas de 1 a 3 estágios, 15 lendários e 3 míticos), onde encontrar cada uma, linha evolutiva, páginas por número e recompensas até as 300 |
 | Perfil | `/perfil`, Perfil, Ver treinador | Imagem com avatar desenhado pelo bot, nível de treinador e barra de XP, moedas, estatísticas, insígnias e equipe com níveis. Abas de Equipe, Conquistas e Missões. Personalização (pele, cabelo, cor, roupa, acessório, tema e título) e exclusão da conta |
 | Nível de treinador | `/perfil` | Sobe com capturas, vitórias, expedições, cuidados, evoluções, insígnias, Códex, missões e conquistas (até o nível 100) |
 | Conquistas | `/perfil` → Conquistas | 15 conquistas com até 4 níveis cada (inclui Alpinista, da Torre). Cada nível dá moedas e XP de treinador |

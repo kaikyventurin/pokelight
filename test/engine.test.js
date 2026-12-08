@@ -219,3 +219,23 @@ test('limite de nível por cidade', () => {
   assert.strictEqual(fitToCap(big, 60), big);
   assert.ok(Object.values(MIN_LEVEL).every(v => v >= 1 && v <= 120));
 });
+
+test('Códex com 300 espécies coerentes', () => {
+  const { SPECIES: ALL, STARTERS } = require('../src/data/species');
+  const { learnset } = require('../src/engine/stats');
+  const list = Object.values(ALL);
+  assert.strictEqual(list.length, 300);
+  assert.strictEqual(new Set(list.map(s => s.name.toLowerCase())).size, 300, 'nomes únicos');
+  assert.strictEqual(STARTERS.length, 3);
+  for (const sp of list) {
+    assert.ok(sp.types.length >= 1 && sp.types.length <= 2, sp.id);
+    assert.ok(Object.values(sp.base).every(v => v >= 5 && v <= 160), `${sp.id} atributos`);
+    if (sp.evo) assert.ok(ALL[sp.evo.to], `${sp.id} → ${sp.evo.to}`);
+    assert.ok(learnset(sp.id).length >= 6, `${sp.id} golpes`);
+    assert.ok(sp.desc.length > 10, `${sp.id} descrição`);
+  }
+  // toda espécie não lendária pode ser encontrada na natureza ou obtida por evolução
+  const placed = new Set(ZONES.flatMap(z => z.species));
+  const evolved = new Set(list.filter(s => s.evo).map(s => s.evo.to));
+  for (const sp of list) if (!['mitico'].includes(sp.rarity) && !sp.starter) assert.ok(placed.has(sp.id) || evolved.has(sp.id), `${sp.id} inalcançável`);
+});

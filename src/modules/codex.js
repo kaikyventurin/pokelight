@@ -19,7 +19,12 @@ const MILESTONES = [
   { at: 15, money: 5000, items: [['ultra_capsula', 5], ['ensopado', 3]] },
   { at: 30, money: 12000, items: [['ultra_capsula', 10], ['essencia_genetica', 1]] },
   { at: 50, money: 25000, items: [['fruto_ancestral', 3], ['pergaminho_temperamento', 1]] },
-  { at: 68, money: 60000, items: [['capsula_mestra', 1], ['ovo_misterioso', 2]] }
+  { at: 68, money: 60000, items: [['capsula_mestra', 1], ['ovo_misterioso', 2]] },
+  { at: 100, money: 90000, items: [['fruto_ancestral', 5], ['ovo_misterioso', 2]] },
+  { at: 150, money: 140000, items: [['capsula_mestra', 1], ['essencia_genetica', 3]] },
+  { at: 200, money: 200000, items: [['capsula_mestra', 2], ['pergaminho_temperamento', 3]] },
+  { at: 250, money: 300000, items: [['capsula_mestra', 3], ['ovo_misterioso', 5]] },
+  { at: 300, money: 500000, items: [['capsula_mestra', 5], ['fruto_ancestral', 10]] }
 ];
 
 function chain(id) {
@@ -50,6 +55,11 @@ async function home(i, page = 0, notice) {
     ui.select(`cx:view:${uid}`, 'Abrir o registro de uma espécie', slice.map(id => {
       const sp = SPECIES[id]; const seen = t.codex.seen.includes(id);
       return { label: `#${String(sp.num).padStart(3, '0')} ${seen ? sp.name : '???'}`, value: id, description: seen ? `${sp.types.map(x => TYPES[x].name).join(' / ')} • ${RARITY[sp.rarity].name}` : 'Ainda não encontrado', icon: t.codex.caught.includes(id) ? 'capsula' : seen ? 'olho' : 'ajuda' };
+    })),
+    ui.select(`cx:page:${uid}`, `Página ${page + 1} de ${pages}`, Array.from({ length: pages }, (_, n) => {
+      const ids = ORDER.slice(n * PER_PAGE, (n + 1) * PER_PAGE);
+      const got = ids.filter(id => t.codex.caught.includes(id)).length;
+      return { label: `#${String(n * PER_PAGE + 1).padStart(3, '0')} a #${String(n * PER_PAGE + ids.length).padStart(3, '0')}`, value: String(n), description: `${got}/${ids.length} capturados`, icon: got === ids.length ? 'sim' : 'codex', default: n === page };
     })),
     ui.row(
       ui.btn(`cx:home:${uid}:${page - 1}`, 'Anterior', { icon: 'ant', disabled: page <= 0 }),
@@ -113,6 +123,7 @@ async function rewards(i, claim = false) {
 async function component(i, { action, args }) {
   switch (action) {
     case 'home': return home(i, args[0]);
+    case 'page': return home(i, i.values?.[0]);
     case 'view': return view(i, i.values?.[0] || args[0]);
     case 'rewards': return rewards(i);
     case 'claim': return rewards(i, true);
