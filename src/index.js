@@ -1,7 +1,7 @@
 'use strict';
 // Primalis — RPG de criaturas para Discord (Components V2 + imagens geradas).
 require('dotenv').config();
-const { Client, GatewayIntentBits, Events, ActivityType } = require('discord.js');
+const { Client, GatewayIntentBits, Events, ActivityType, Options } = require('discord.js');
 const mongoose = require('mongoose');
 const router = require('./router');
 const emojis = require('./util/emojis');
@@ -21,7 +21,29 @@ let prefixEnabled = true;
 function createClient(withContent) {
   const intents = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages];
   if (withContent) intents.push(GatewayIntentBits.MessageContent);
-  const c = new Client({ intents });
+  // Caches do discord.js limitados: com a intenção de mensagens, ele guardaria 200 mensagens por canal
+  // (com componentes e anexos), o que enche a memória da hospedagem em servidores movimentados.
+  const c = new Client({
+    intents,
+    makeCache: Options.cacheWithLimits({
+      ...Options.DefaultMakeCacheSettings,
+      MessageManager: 10,
+      ReactionManager: 0,
+      ReactionUserManager: 0,
+      PresenceManager: 0,
+      GuildMemberManager: { maxSize: 200, keepOverLimit: m => m.id === m.client.user.id },
+      UserManager: { maxSize: 500, keepOverLimit: u => u.id === u.client.user.id },
+      ThreadManager: 50,
+      GuildScheduledEventManager: 0,
+      StageInstanceManager: 0,
+      VoiceStateManager: 0
+    }),
+    sweepers: {
+      ...Options.DefaultSweeperSettings,
+      messages: { interval: 600, lifetime: 900 },
+      users: { interval: 3600, filter: () => u => u.id !== u.client.user.id }
+    }
+  });
 
   c.on(Events.InteractionCreate, i => router.handle(i, c));
   c.on(Events.MessageCreate, msg => {
@@ -85,9 +107,35 @@ for (const sig of ['SIGINT', 'SIGTERM']) {
   });
 }
 
+// O banco pode demorar a responder logo depois de um reinício da hospedagem: tenta de novo em vez de
+// encerrar o bot (encerrar fazia a hospedagem reiniciar em ciclo).
+async function connectMongo() {
+  for (let n = 1; ; n++) {
+    try {
+      await mongoose.connect(MONGO, { serverSelectionTimeoutMS: 20_000 });
+      return;
+    } catch (err) {
+      const wait = Math.min(60, 5 * n);
+      console.error(`[Primalis] MongoDB indisponível (tentativa ${n}): ${err.message}. Nova tentativa em ${wait}s.`);
+      await mongoose.disconnect().catch(() => {});
+      await new Promise(r => setTimeout(r, wait * 1000));
+    }
+  }
+}
+
+// Registro de memória no console (ajuda a ver se a hospedagem está perto do limite de RAM)
+const MEM_LIMIT_MB = Number(process.env.RAM_MB || 512);
+setInterval(() => {
+  const rss = Math.round(process.memoryUsage().rss / 1048576);
+  if (rss > MEM_LIMIT_MB * 0.8) {
+    console.warn(`[Primalis] Memória alta: ${rss} MB de ${MEM_LIMIT_MB} MB. Limpando caches de imagem.`);
+    require('./render/sprites').clearAllArt();
+  } else console.log(`[Primalis] Memória: ${rss} MB`);
+}, 10 * 60_000).unref();
+
 (async () => {
   mongoose.set('strictQuery', true);
-  await mongoose.connect(MONGO, { serverSelectionTimeoutMS: 20_000 });
+  await connectMongo();
   console.log('[Primalis] MongoDB conectado.');
   await runMigrations();
   await connect(prefixEnabled);

@@ -12,7 +12,20 @@ const { renderSpecies } = require('./art');
 const svgBuffer = file => Buffer.from(fs.readFileSync(file, 'utf8').replace('<svg ', '<svg width="512" height="512" '));
 
 const ROOT = path.join(__dirname, '..', '..', 'assets');
+// Cache das artes já decodificadas. Cada arte ocupa ~1 MB de memória, então o cache tem limite
+// (as menos usadas recentemente saem primeiro): sem isso o bot passava dos 512 MB da hospedagem e caía.
+const MAX_CACHE = Number(process.env.ART_CACHE || 24);
 const cache = new Map();
+const cacheGet = key => {
+  if (!cache.has(key)) return undefined;
+  const v = cache.get(key);
+  cache.delete(key); cache.set(key, v);
+  return v;
+};
+const cacheSet = (key, v) => {
+  cache.set(key, v);
+  while (cache.size > MAX_CACHE) cache.delete(cache.keys().next().value);
+};
 
 function emojiCode(emoji) {
   const cps = [...emoji].map(c => c.codePointAt(0).toString(16));
@@ -28,7 +41,8 @@ async function fromUrl(url) {
 
 async function speciesImage(speciesId, customUrl) {
   const key = `${speciesId}|${customUrl || ''}`;
-  if (cache.has(key)) return cache.get(key);
+  const hit = cacheGet(key);
+  if (hit !== undefined) return hit;
   let img = null;
   for (const ext of ['png', 'webp', 'jpg']) {
     const local = path.join(ROOT, 'primais', `${speciesId}.${ext}`);
@@ -39,19 +53,22 @@ async function speciesImage(speciesId, customUrl) {
     const png = renderSpecies(speciesId);
     if (png) img = await loadImage(png).catch(() => null);
   }
-  cache.set(key, img);
+  cacheSet(key, img);
   return img;
 }
 
 async function emojiImage(emoji) {
   const key = `emoji|${emoji}`;
-  if (cache.has(key)) return cache.get(key);
+  const hit = cacheGet(key);
+  if (hit !== undefined) return hit;
   const file = path.join(ROOT, 'sprites', `${emojiCode(emoji)}.svg`);
   const img = fs.existsSync(file) ? await loadImage(svgBuffer(file)).catch(() => null) : null;
-  cache.set(key, img);
+  cacheSet(key, img);
   return img;
 }
 
 const clearArtCache = () => { for (const k of cache.keys()) if (k.includes('|http')) cache.delete(k); };
 
-module.exports = { emojiCode, speciesImage, emojiImage, clearArtCache };
+const clearAllArt = () => cache.clear();
+
+module.exports = { emojiCode, speciesImage, emojiImage, clearArtCache, clearAllArt };
