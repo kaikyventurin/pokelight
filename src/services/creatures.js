@@ -114,7 +114,7 @@ const canEvolveByLevel = c => !c.evolutionLock && !c.isEgg ? evolutionFor(c.spec
 
 // Nível máximo dos selvagens e treinadores aleatórios para este jogador: o limite da cidade, mas nunca muito
 // acima do primal mais forte da equipe (assim quem acabou de chegar a uma cidade não enfrenta o teto dela).
-const ENCOUNTER_MARGIN = 3;
+const ENCOUNTER_MARGIN = 5;
 async function encounterCap(guildId, t) {
   const { levelCap } = require('../data/world');
   const team = (await party(guildId, t.userId)).filter(c => !c.isEgg);

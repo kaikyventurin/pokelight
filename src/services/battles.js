@@ -459,13 +459,20 @@ async function pvpXp(client, doc) {
       const faced = foes.filter(f => (f.facedBy || []).includes(b.uid));
       if (!faced.length) continue;
       const mult = (won ? 1.5 : 0.6) * cfg.economy.xpMult;
-      const xp = Math.max(1, Math.floor(faced.reduce((a, f) => {
+      const raw = Math.max(1, Math.floor(faced.reduce((a, f) => {
         const lvl = f.baseLevel || f.level;
         return a + B.battleXp(f.speciesId, lvl, mult) * B.levelFactor(lvl, c.level);
       }, 0)));
+      const xp = B.xpCap(c.speciesId, c.level, c.xp, raw);
+      if (xp <= 0) continue;
+      const name = creatures.nameOf(c);
+      const before = c.level;
       const r = await progress.grantXp(c, t, xp, { arts: artMap(cfg), client, guildId: doc.guildId });
       await c.save();
-      lines.push(`${e('xp')} **${creatures.nameOf(c)}** (${st.sides[s].name}) ganhou **${fmt(xp)} XP**.`, ...r.lines);
+      // resumo em uma linha (níveis e golpes), mais a evolução se houver
+      const learned = r.lines.filter(l => /aprendeu|quer aprender/.test(l)).length;
+      const extra = r.lines.filter(l => /evoluiu/.test(l));
+      lines.push(`${e('xp')} **${name}** (${st.sides[s].name}) ganhou **${fmt(xp)} XP**${c.level > before ? ` e foi do Nv. ${before} ao **Nv. ${c.level}**` : ''}${learned ? ` • ${learned} golpe(s) novo(s)` : ''}.`, ...extra);
     }
     await t.save();
   }

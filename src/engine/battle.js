@@ -434,7 +434,8 @@ function grantXp(state, s, fainted) {
     const happyBonus = b.happiness >= 80 ? 1.1 : 1;
     const hungry = b.hunger < 15 ? 0.5 : 1;
     const each = base * levelFactor(fainted.level, b.level) / participants.length;
-    gainXp(state, b, Math.max(1, Math.floor(each * happyBonus * hungry)));
+    // nunca mais do que 2 níveis de uma vez (um primal fraco contra um muito forte não dispara de nível)
+    gainXp(state, b, xpCap(b.speciesId, b.level, b.xp, Math.max(1, Math.floor(each * happyBonus * hungry))));
     // treino (pontos de esforço)
     let total = Object.values(b.training).reduce((a, v) => a + v, 0);
     for (const [k, v] of Object.entries(sp.yield)) {
@@ -446,8 +447,16 @@ function grantXp(state, s, fainted) {
 
 // XP por derrotar (ou capturar) um primal: raridade e nível do adversário, vezes o bônus do tipo de batalha.
 function battleXp(speciesId, foeLevel, mult = 1) {
-  return SPECIES[speciesId].xp * foeLevel / 7 * mult;
+  // o bônus (1 + nível/40) compensa a curva de XP, que cresce rápido nos níveis altos
+  return SPECIES[speciesId].xp * foeLevel / 4.5 * (1 + foeLevel / 40) * mult;
 }
+// Limite de XP de uma vez: o suficiente para subir no máximo MAX_LEVELS_AT_ONCE níveis.
+const MAX_LEVELS_AT_ONCE = 2;
+function xpCap(speciesId, level, xp, amount) {
+  const top = xpForLevel(SPECIES[speciesId].growth, Math.min(MAX_LEVEL, level + MAX_LEVELS_AT_ONCE));
+  return Math.max(0, Math.min(amount, top - xp));
+}
+
 // Vencer um adversário de nível mais alto rende mais; um bem mais fraco rende menos.
 function levelFactor(foeLevel, myLevel) {
   const f = Math.pow((2 * foeLevel + 10) / (foeLevel + myLevel + 10), 1.5);
@@ -483,4 +492,4 @@ function finish(state, winner, reason) {
 // Evoluções pendentes após a batalha (nível)
 const pendingEvolutions = side => side.team.filter(b => b.levelUps > 0).map(b => ({ uid: b.uid, to: evolutionFor(b.speciesId, { level: b.level }) })).filter(e => e.to);
 
-module.exports = { makeBattler, createBattle, submit, ready, autoAI, resolveTurn, validate, active, alive, displayName, stageMul, gainXp, battleXp, levelFactor, pendingEvolutions, foeOf };
+module.exports = { makeBattler, createBattle, submit, ready, autoAI, resolveTurn, validate, active, alive, displayName, stageMul, gainXp, battleXp, levelFactor, xpCap, pendingEvolutions, foeOf };

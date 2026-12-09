@@ -101,9 +101,31 @@ function dedupe(list, seen = new Set()) {
   return out;
 }
 
+// Rede de segurança de tamanho: o Discord recusa a mensagem se o texto somado passar de 4000 caracteres.
+// Corta o fim dos textos mais longos (mantendo as linhas inteiras) até caber.
+const TEXT_LIMIT = 3900;
+function fitText(list) {
+  const texts = [];
+  const walk = arr => { for (const c of arr || []) { if (!c || typeof c !== 'object') continue; if (c.type === 10) texts.push(c); walk(c.components); } };
+  walk(list);
+  let total = texts.reduce((a, c) => a + String(c.content).length, 0);
+  while (total > TEXT_LIMIT) {
+    const big = texts.reduce((a, c) => (String(c.content).length > String(a.content).length ? c : a));
+    const cur = String(big.content);
+    const over = total - TEXT_LIMIT + 2;
+    if (cur.length <= 40) break;
+    let cut = cur.slice(0, Math.max(20, cur.length - over));
+    const nl = cut.lastIndexOf('\n');
+    if (nl > cut.length * 0.5) cut = cut.slice(0, nl);
+    big.content = `${cut}\n…`;
+    total -= cur.length - big.content.length;
+  }
+  return list;
+}
+
 // Monta o payload final
 function view(components, { files = [], ephemeral = false } = {}) {
-  const payload = { components: dedupe([].concat(components).filter(Boolean)), flags: V2 | (ephemeral ? EPHEMERAL : 0), allowedMentions: { parse: [] } };
+  const payload = { components: fitText(dedupe([].concat(components).filter(Boolean))), flags: V2 | (ephemeral ? EPHEMERAL : 0), allowedMentions: { parse: [] } };
   if (files.length) payload.files = files.map(f => (f instanceof AttachmentBuilder ? f : new AttachmentBuilder(f.data, { name: f.name })));
   return payload;
 }

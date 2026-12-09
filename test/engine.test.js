@@ -197,12 +197,13 @@ test('limite de nível por cidade', () => {
   assert.strictEqual(MAX_LEVEL, 120);
   assert.strictEqual(STAT_MAX, 120);
   assert.strictEqual(cityOf({ badges: [] }).id, 'c1');
-  assert.strictEqual(levelCap({ badges: ['a1', 'a2'] }), 20);
+  assert.strictEqual(levelCap({ badges: [] }), 13);
+  assert.strictEqual(levelCap({ badges: ['a1', 'a2'] }), 27);
   assert.strictEqual(cityOf({ badges: Array(8).fill('x') }).id, 'c9');
   for (let n = 1; n < CITIES.length; n++) assert.ok(CITIES[n].cap > CITIES[n - 1].cap);
   // selvagens respeitam o limite em todas as zonas
   for (const z of ZONES) {
-    for (const cap of [5, 12, 20, 36]) {
+    for (const cap of [5, 13, 20, 39]) {
       for (let k = 0; k < 40; k++) {
         const { creature } = wildFor(z.id, { cap, legendaries: true });
         assert.ok(creature.level <= cap, `${z.id}: ${creature.speciesId} Nv. ${creature.level} > ${cap}`);
@@ -292,4 +293,13 @@ test('treinador aleatório respeita o limite de nível', () => {
     const npc = randomTrainer(z, Math.random, 8);
     assert.ok(npc.team.every(c => c.level <= 8), `${z.id}: ${npc.team.map(c => c.level)}`);
   }
+});
+
+test('XP de uma vez nunca passa de 2 níveis', () => {
+  const { xpForLevel } = require('../src/engine/stats');
+  const g = SPECIES.fagulho.growth;
+  const xp = xpForLevel(g, 6);
+  const capped = B.xpCap('fagulho', 6, xp, 1e9);
+  assert.strictEqual(xp + capped, xpForLevel(g, 8));
+  assert.strictEqual(B.xpCap('fagulho', 6, xp, 10), 10);
 });

@@ -21,31 +21,31 @@ NATURE_GRID.forEach((row, i) => row.forEach((name, j) => {
 // ── Zonas ──
 // species: [id, peso extra opcional]; loot: itens de expedição com chance (%)
 const ZONES = [
-  { id: 'campos', name: 'Campos Iniciais', emoji: '🌾', badges: 0, levels: [2, 8], colors: ['#14532d', '#365314'], desc: 'Planícies tranquilas onde todo treinador começa sua jornada.',
+  { id: 'campos', name: 'Campos Iniciais', emoji: '🌾', badges: 0, levels: [3, 12], colors: ['#14532d', '#365314'], desc: 'Planícies tranquilas onde todo treinador começa sua jornada.',
     species: ['pipiu', 'roedin', 'casulim', 'florinha', 'lobisco', 'sombrin', 'kitsu', 'toxilho'],
     loot: [['baga_doce', 45], ['pao_mel', 20], ['capsula', 18], ['pocao', 15], ['cafe_forte', 5]] },
-  { id: 'floresta', name: 'Floresta Sussurrante', emoji: '🌲', badges: 1, levels: [7, 15], colors: ['#052e16', '#14532d'], desc: 'Bosque antigo repleto de cogumelos brilhantes e ervas raras.',
+  { id: 'floresta', name: 'Floresta Sussurrante', emoji: '🌲', badges: 1, levels: [8, 19], colors: ['#052e16', '#14532d'], desc: 'Bosque antigo repleto de cogumelos brilhantes e ervas raras.',
     species: ['casulim', 'cogumelim', 'florinha', 'toxilho', 'lobisco', 'kitsu', 'brotinho', 'cactinho', 'lumipteris'],
     loot: [['baga_doce', 40], ['pao_mel', 25], ['remedio', 10], ['super_capsula', 10], ['antidoto', 12], ['cristal_solar', 2]] },
-  { id: 'cavernas', name: 'Cavernas de Cristal', emoji: '💎', badges: 2, levels: [12, 22], colors: ['#1e1b4b', '#312e81'], desc: 'Túneis iluminados por cristais que vibram com energia primal.',
+  { id: 'cavernas', name: 'Cavernas de Cristal', emoji: '💎', badges: 2, levels: [14, 26], colors: ['#1e1b4b', '#312e81'], desc: 'Túneis iluminados por cristais que vibram com energia primal.',
     species: ['pedrisco', 'morceguito', 'ferrugo', 'areio', 'brumelo', 'escamito', 'rochedo'],
     loot: [['pao_mel', 25], ['super_pocao', 15], ['super_capsula', 15], ['cristal_lunar', 3], ['cristal_glacial', 3], ['essencia_genetica', 1]] },
-  { id: 'costa', name: 'Costa Coral', emoji: '🏝️', badges: 3, levels: [16, 26], colors: ['#0c4a6e', '#075985'], desc: 'Praias de areia branca e recifes vivos cheios de primais aquáticos.',
+  { id: 'costa', name: 'Costa Coral', emoji: '🏝️', badges: 3, levels: [19, 32], colors: ['#0c4a6e', '#075985'], desc: 'Praias de areia branca e recifes vivos cheios de primais aquáticos.',
     species: ['escamim', 'pincal', 'gotinho', 'pipiu', 'ventarol'],
     loot: [['peixe_assado', 40], ['capsula_marinha', 12], ['super_pocao', 15], ['cristal_marinho', 4], ['doce_estelar', 4]] },
-  { id: 'vulcao', name: 'Vulcão Rubro', emoji: '🌋', badges: 4, levels: [22, 32], colors: ['#450a0a', '#7c2d12'], desc: 'Forjas vulcânicas abandonadas com rios de lava e minérios raros.',
+  { id: 'vulcao', name: 'Vulcão Rubro', emoji: '🌋', badges: 4, levels: [25, 38], colors: ['#450a0a', '#7c2d12'], desc: 'Forjas vulcânicas abandonadas com rios de lava e minérios raros.',
     species: ['areio', 'fagulho', 'punhito', 'pedrisco', 'ferrugo', 'duneiro', 'murrador', 'faiscol'],
     loot: [['ensopado', 25], ['hiper_pocao', 12], ['ultra_capsula', 8], ['cristal_igneo', 5], ['cristal_trovao', 4], ['pomada', 15]] },
-  { id: 'pico', name: 'Pico Nevado', emoji: '🏔️', badges: 5, levels: [28, 38], colors: ['#0f172a', '#1e3a5f'], desc: 'Montanhas congeladas onde a nevasca nunca cessa.',
+  { id: 'pico', name: 'Pico Nevado', emoji: '🏔️', badges: 5, levels: [31, 44], colors: ['#0f172a', '#1e3a5f'], desc: 'Montanhas congeladas onde a nevasca nunca cessa.',
     species: ['gelinho', 'ventarol', 'noctivo', 'murrador', 'escamito', 'nevasko', 'tempestor'],
     loot: [['ensopado', 30], ['cafe_forte', 20], ['ultra_capsula', 10], ['cristal_glacial', 6], ['aquecedor', 15], ['amuleto_sorte', 2]] },
-  { id: 'ruinas', name: 'Ruínas Sombrias', emoji: '🏛️', badges: 6, levels: [32, 44], colors: ['#1c1917', '#3b0764'], desc: 'Templos esquecidos onde espíritos guardam relíquias antigas.',
+  { id: 'ruinas', name: 'Ruínas Sombrias', emoji: '🏛️', badges: 6, levels: [37, 50], colors: ['#1c1917', '#3b0764'], desc: 'Templos esquecidos onde espíritos guardam relíquias antigas.',
     species: ['brumelo', 'assombro', 'sombrin', 'umbrafel', 'sonhito', 'hipnoz', 'lobravo', 'lumen', 'kitsu'],
     loot: [['ensopado', 25], ['capsula_crepuscular', 12], ['hiper_pocao', 12], ['cristal_lunar', 6], ['reviver', 8], ['essencia_genetica', 2], ['pergaminho_temperamento', 1]] },
-  { id: 'ceu', name: 'Céu Tempestuoso', emoji: '⛈️', badges: 7, levels: [38, 50], colors: ['#172554', '#1e1b4b'], desc: 'Ilhas flutuantes cercadas por tempestades eternas.',
+  { id: 'ceu', name: 'Céu Tempestuoso', emoji: '⛈️', badges: 7, levels: [43, 56], colors: ['#172554', '#1e1b4b'], desc: 'Ilhas flutuantes cercadas por tempestades eternas.',
     species: ['tempestor', 'voltarde', 'aureol', 'draquelon', 'engrenix', 'lumipteris', 'noctivo'],
     loot: [['banquete', 15], ['ultra_capsula', 15], ['pocao_maxima', 8], ['cristal_trovao', 6], ['cristal_solar', 6], ['fruto_ancestral', 2]] },
-  { id: 'santuario', name: 'Santuário Primordial', emoji: '🌌', badges: 8, levels: [48, 62], colors: ['#020617', '#4c1d95'], desc: 'O lugar onde os primeiros primais nasceram. Lendas caminham por aqui.',
+  { id: 'santuario', name: 'Santuário Primordial', emoji: '🌌', badges: 8, levels: [50, 68], colors: ['#020617', '#4c1d95'], desc: 'O lugar onde os primeiros primais nasceram. Lendas caminham por aqui.',
     species: ['wyrmaro', 'oraculon', 'lamentur', 'solarys', 'kitsunar', 'leviatar', 'montaurus', 'colossomo', 'ignivar', 'abyssor', 'fulgurax', 'terranox'],
     loot: [['banquete', 20], ['pocao_maxima', 12], ['reviver_max', 4], ['fruto_ancestral', 5], ['essencia_genetica', 4], ['capsula_mestra', 0.3], ['ovo_misterioso', 2]] }
 ];
@@ -103,17 +103,17 @@ const LEAGUE = [
 // Só se avança vencendo o ginásio da cidade atual. "cap" é o nível máximo dos primais que aparecem para ele
 // (selvagens, aparições no canal e ovos misteriosos); acima disso, só treinando e batalhando (até o nível 120).
 const CITIES = [
-  { id: 'c1', name: 'Vila Pedregal', cap: 5, desc: 'Vilarejo de casas de pedra ao pé da serra, onde toda jornada começa.' },
-  { id: 'c2', name: 'Porto Maresia', cap: 12, desc: 'Cais movimentado, cheiro de sal e barcos chegando de todo canto.' },
-  { id: 'c3', name: 'Centelha', cap: 20, desc: 'Cidade de oficinas e torres de cobre que zumbem com eletricidade.' },
-  { id: 'c4', name: 'Verdelume', cap: 28, desc: 'Ruas suspensas entre árvores gigantes iluminadas por vagalumes.' },
-  { id: 'c5', name: 'Forte Bigorna', cap: 36, desc: 'Antiga fortaleza de ferreiros e lutadores, com arenas em cada praça.' },
+  { id: 'c1', name: 'Vila Pedregal', cap: 13, desc: 'Vilarejo de casas de pedra ao pé da serra, onde toda jornada começa.' },
+  { id: 'c2', name: 'Porto Maresia', cap: 20, desc: 'Cais movimentado, cheiro de sal e barcos chegando de todo canto.' },
+  { id: 'c3', name: 'Centelha', cap: 27, desc: 'Cidade de oficinas e torres de cobre que zumbem com eletricidade.' },
+  { id: 'c4', name: 'Verdelume', cap: 33, desc: 'Ruas suspensas entre árvores gigantes iluminadas por vagalumes.' },
+  { id: 'c5', name: 'Forte Bigorna', cap: 39, desc: 'Antiga fortaleza de ferreiros e lutadores, com arenas em cada praça.' },
   { id: 'c6', name: 'Vale Sussurro', cap: 45, desc: 'Vila envolta em névoa, cheia de lanternas e histórias de fantasmas.' },
-  { id: 'c7', name: 'Brasárdea', cap: 55, desc: 'Cidade forjada na encosta do vulcão, de telhados vermelhos e fontes termais.' },
-  { id: 'c8', name: 'Glacéria', cap: 65, desc: 'Cidadela de gelo eterno onde a aurora dança todas as noites.' },
-  { id: 'c9', name: 'Cume da Liga', cap: 75, desc: 'O topo do continente. Aqui só chegam os treinadores com as 8 insígnias.' }
+  { id: 'c7', name: 'Brasárdea', cap: 51, desc: 'Cidade forjada na encosta do vulcão, de telhados vermelhos e fontes termais.' },
+  { id: 'c8', name: 'Glacéria', cap: 57, desc: 'Cidadela de gelo eterno onde a aurora dança todas as noites.' },
+  { id: 'c9', name: 'Cume da Liga', cap: 70, desc: 'O topo do continente. Aqui só chegam os treinadores com as 8 insígnias.' }
 ];
-const CHAMPION_CAP = 85;
+const CHAMPION_CAP = 90;
 const MAX_LEVEL = 120;
 const cityOf = t => CITIES[Math.min(CITIES.length - 1, t?.badges?.length || 0)];
 const levelCap = t => (t?.leagueWins ? CHAMPION_CAP : cityOf(t).cap);

@@ -36,7 +36,7 @@ async function home(i, notice) {
     ui.gallery('mapa.png'),
     ui.text([
       `Em cada exploração você pode encontrar **primais selvagens** para capturar, **treinadores** para batalhar, **itens** ou **moedas**.`,
-      `-# ${e('cadeado')} Em **${cityOf(t).name}** os selvagens vêm até o **Nv. ${levelCap(t)}**, no máximo 3 níveis acima do seu primal mais forte. Vença o ginásio da cidade para avançar e encontrar primais mais fortes.`,
+      `-# ${e('cadeado')} Em **${cityOf(t).name}** os selvagens vêm até o **Nv. ${levelCap(t)}**, no máximo 5 níveis acima do seu primal mais forte. Vença o ginásio da cidade para avançar e encontrar primais mais fortes.`,
       cd > 0 ? `${e('relogio')} Você pode explorar de novo ${ts(Date.now() + cd)}.` : `${e('sim')} Pronto para explorar!`
     ].join('\n')),
     ui.select(`x:go:${uid}`, 'Escolha a zona para explorar', zoneOptions(t)),
