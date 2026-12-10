@@ -131,7 +131,7 @@ test('comandos e IDs de componentes são válidos', () => {
   const data = commandData();
   const names = data.map(d => d.name);
   assert.strictEqual(new Set(names).size, names.length);
-  assert.deepStrictEqual(names.sort(), ['jogar', 'painel', 'perfil', 'ping']);
+  assert.deepStrictEqual(names.sort(), ['index', 'jogar', 'painel', 'perfil', 'ping']);
   for (const d of data) { assert.match(d.name, /^[a-z]{2,32}$/); assert.ok(d.description.length <= 100); }
   for (const ns of byNs.keys()) assert.ok(ns.length <= 4 && !ns.includes(':'));
 });

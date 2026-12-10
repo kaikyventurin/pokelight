@@ -8,6 +8,7 @@ const SECTIONS = {
     '**/jogar** (ou **p!jogar**) é a porta de entrada: na primeira vez você escolhe seu primal inicial e recebe itens para começar.',
     'Depois disso, o mesmo comando abre a **central do treinador**, com um botão para cada sistema do jogo.',
     '**/perfil** (ou **p!perfil @alguém**) — seu nível de treinador, dinheiro, capturas, equipe, conquistas e missões. **/ping** mostra a latência do bot.',
+    '**/index** — dados de todos os primais: linha evolutiva e níveis, golpes, elementos, fraquezas, vantagens e onde aparecem. Filtre por elemento e por região (juntos ou separados).',
     '**Missões** — 3 diárias e 1 semanal, com moedas, itens e XP de treinador. **Conquistas** têm vários níveis e também dão prêmios.',
     '**Diário** — recompensa diária; manter a sequência por 7 dias rende prêmios maiores.',
     'Tudo acontece por botões e menus, e as imagens se atualizam a cada ação.'

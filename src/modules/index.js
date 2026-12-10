@@ -14,6 +14,7 @@ module.exports = [
   require('./tower'),
   require('./merchant'),
   require('./codex'),
+  require('./dex'),
   require('./shop'),
   require('./profile'),
   require('./spawn'),
