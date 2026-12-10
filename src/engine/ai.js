@@ -30,13 +30,15 @@ function chooseAction(state, s, rng = Math.random) {
   const me = side.team[side.active];
   const foe = state.sides[1 - s].team[state.sides[1 - s].active];
   // treinadores usam poções quando estão mal
-  if (state.kind !== 'wild' && me.hp / me.maxHp < 0.25 && rng() < 0.6) {
+  if (state.kind !== 'wild' && me.hp / me.maxHp < 0.25 && rng() < (state.settings?.elite ? 0.85 : 0.6)) {
     for (const item of ['hiper_pocao', 'super_pocao', 'pocao']) if (side.items?.[item] > 0) return { type: 'item', item, target: side.active };
   }
   const usable = me.moves.map((m, index) => ({ m, index, move: MOVES[m.id] })).filter(x => x.m.pp > 0);
   if (!usable.length) return { type: 'move', index: -1 };
   const scored = usable.map(x => ({ ...x, score: Math.max(0.5, moveScore(me, foe, x.move, state.kind)) }));
-  if (state.kind === 'wild' || rng() < 0.25) {
+  // líderes de ginásio e da Liga quase sempre jogam o melhor golpe; treinadores comuns erram mais
+  const randomness = state.settings?.elite ? 0.05 : 0.25;
+  if (state.kind === 'wild' || rng() < randomness) {
     const total = scored.reduce((a, x) => a + x.score, 0);
     let r = rng() * total;
     for (const x of scored) { r -= x.score; if (r <= 0) return { type: 'move', index: x.index }; }

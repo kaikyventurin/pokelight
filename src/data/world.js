@@ -21,31 +21,31 @@ NATURE_GRID.forEach((row, i) => row.forEach((name, j) => {
 // ── Zonas ──
 // species: [id, peso extra opcional]; loot: itens de expedição com chance (%)
 const ZONES = [
-  { id: 'campos', name: 'Campos Iniciais', emoji: '🌾', badges: 0, levels: [3, 12], colors: ['#14532d', '#365314'], desc: 'Planícies tranquilas onde todo treinador começa sua jornada.',
+  { id: 'campos', name: 'Campos Iniciais', emoji: '🌾', badges: 0, levels: [3, 15], colors: ['#14532d', '#365314'], desc: 'Planícies tranquilas onde todo treinador começa sua jornada.',
     species: ['pipiu', 'roedin', 'casulim', 'florinha', 'lobisco', 'sombrin', 'kitsu', 'toxilho'],
     loot: [['baga_doce', 45], ['pao_mel', 20], ['capsula', 18], ['pocao', 15], ['cafe_forte', 5]] },
-  { id: 'floresta', name: 'Floresta Sussurrante', emoji: '🌲', badges: 1, levels: [8, 19], colors: ['#052e16', '#14532d'], desc: 'Bosque antigo repleto de cogumelos brilhantes e ervas raras.',
+  { id: 'floresta', name: 'Floresta Sussurrante', emoji: '🌲', badges: 1, levels: [9, 22], colors: ['#052e16', '#14532d'], desc: 'Bosque antigo repleto de cogumelos brilhantes e ervas raras.',
     species: ['casulim', 'cogumelim', 'florinha', 'toxilho', 'lobisco', 'kitsu', 'brotinho', 'cactinho', 'lumipteris'],
     loot: [['baga_doce', 40], ['pao_mel', 25], ['remedio', 10], ['super_capsula', 10], ['antidoto', 12], ['cristal_solar', 2]] },
-  { id: 'cavernas', name: 'Cavernas de Cristal', emoji: '💎', badges: 2, levels: [14, 26], colors: ['#1e1b4b', '#312e81'], desc: 'Túneis iluminados por cristais que vibram com energia primal.',
+  { id: 'cavernas', name: 'Cavernas de Cristal', emoji: '💎', badges: 2, levels: [15, 29], colors: ['#1e1b4b', '#312e81'], desc: 'Túneis iluminados por cristais que vibram com energia primal.',
     species: ['pedrisco', 'morceguito', 'ferrugo', 'areio', 'brumelo', 'escamito', 'rochedo'],
     loot: [['pao_mel', 25], ['super_pocao', 15], ['super_capsula', 15], ['cristal_lunar', 3], ['cristal_glacial', 3], ['essencia_genetica', 1]] },
-  { id: 'costa', name: 'Costa Coral', emoji: '🏝️', badges: 3, levels: [19, 32], colors: ['#0c4a6e', '#075985'], desc: 'Praias de areia branca e recifes vivos cheios de primais aquáticos.',
+  { id: 'costa', name: 'Costa Coral', emoji: '🏝️', badges: 3, levels: [21, 35], colors: ['#0c4a6e', '#075985'], desc: 'Praias de areia branca e recifes vivos cheios de primais aquáticos.',
     species: ['escamim', 'pincal', 'gotinho', 'pipiu', 'ventarol'],
     loot: [['peixe_assado', 40], ['capsula_marinha', 12], ['super_pocao', 15], ['cristal_marinho', 4], ['doce_estelar', 4]] },
-  { id: 'vulcao', name: 'Vulcão Rubro', emoji: '🌋', badges: 4, levels: [25, 38], colors: ['#450a0a', '#7c2d12'], desc: 'Forjas vulcânicas abandonadas com rios de lava e minérios raros.',
+  { id: 'vulcao', name: 'Vulcão Rubro', emoji: '🌋', badges: 4, levels: [27, 41], colors: ['#450a0a', '#7c2d12'], desc: 'Forjas vulcânicas abandonadas com rios de lava e minérios raros.',
     species: ['areio', 'fagulho', 'punhito', 'pedrisco', 'ferrugo', 'duneiro', 'murrador', 'faiscol'],
     loot: [['ensopado', 25], ['hiper_pocao', 12], ['ultra_capsula', 8], ['cristal_igneo', 5], ['cristal_trovao', 4], ['pomada', 15]] },
-  { id: 'pico', name: 'Pico Nevado', emoji: '🏔️', badges: 5, levels: [31, 44], colors: ['#0f172a', '#1e3a5f'], desc: 'Montanhas congeladas onde a nevasca nunca cessa.',
+  { id: 'pico', name: 'Pico Nevado', emoji: '🏔️', badges: 5, levels: [33, 47], colors: ['#0f172a', '#1e3a5f'], desc: 'Montanhas congeladas onde a nevasca nunca cessa.',
     species: ['gelinho', 'ventarol', 'noctivo', 'murrador', 'escamito', 'nevasko', 'tempestor'],
     loot: [['ensopado', 30], ['cafe_forte', 20], ['ultra_capsula', 10], ['cristal_glacial', 6], ['aquecedor', 15], ['amuleto_sorte', 2]] },
-  { id: 'ruinas', name: 'Ruínas Sombrias', emoji: '🏛️', badges: 6, levels: [37, 50], colors: ['#1c1917', '#3b0764'], desc: 'Templos esquecidos onde espíritos guardam relíquias antigas.',
+  { id: 'ruinas', name: 'Ruínas Sombrias', emoji: '🏛️', badges: 6, levels: [39, 53], colors: ['#1c1917', '#3b0764'], desc: 'Templos esquecidos onde espíritos guardam relíquias antigas.',
     species: ['brumelo', 'assombro', 'sombrin', 'umbrafel', 'sonhito', 'hipnoz', 'lobravo', 'lumen', 'kitsu'],
     loot: [['ensopado', 25], ['capsula_crepuscular', 12], ['hiper_pocao', 12], ['cristal_lunar', 6], ['reviver', 8], ['essencia_genetica', 2], ['pergaminho_temperamento', 1]] },
-  { id: 'ceu', name: 'Céu Tempestuoso', emoji: '⛈️', badges: 7, levels: [43, 56], colors: ['#172554', '#1e1b4b'], desc: 'Ilhas flutuantes cercadas por tempestades eternas.',
+  { id: 'ceu', name: 'Céu Tempestuoso', emoji: '⛈️', badges: 7, levels: [45, 59], colors: ['#172554', '#1e1b4b'], desc: 'Ilhas flutuantes cercadas por tempestades eternas.',
     species: ['tempestor', 'voltarde', 'aureol', 'draquelon', 'engrenix', 'lumipteris', 'noctivo'],
     loot: [['banquete', 15], ['ultra_capsula', 15], ['pocao_maxima', 8], ['cristal_trovao', 6], ['cristal_solar', 6], ['fruto_ancestral', 2]] },
-  { id: 'santuario', name: 'Santuário Primordial', emoji: '🌌', badges: 8, levels: [50, 68], colors: ['#020617', '#4c1d95'], desc: 'O lugar onde os primeiros primais nasceram. Lendas caminham por aqui.',
+  { id: 'santuario', name: 'Santuário Primordial', emoji: '🌌', badges: 8, levels: [52, 70], colors: ['#020617', '#4c1d95'], desc: 'O lugar onde os primeiros primais nasceram. Lendas caminham por aqui.',
     species: ['wyrmaro', 'oraculon', 'lamentur', 'solarys', 'kitsunar', 'leviatar', 'montaurus', 'colossomo', 'ignivar', 'abyssor', 'fulgurax', 'terranox'],
     loot: [['banquete', 20], ['pocao_maxima', 12], ['reviver_max', 4], ['fruto_ancestral', 5], ['essencia_genetica', 4], ['capsula_mestra', 0.3], ['ovo_misterioso', 2]] }
 ];
@@ -69,33 +69,33 @@ const ZONE = Object.fromEntries(ZONES.map(z => [z.id, z]));
 // ── Arenas ──
 const ARENAS = [
   { id: 'a1', leader: 'Tobias', title: 'O Muro de Pedra', type: 'terra', badge: 'Insígnia Rocha', emoji: '🪨', money: 1500,
-    team: [['pedrisco', 11], ['areio', 12], ['rochedo', 14]], quote: 'Minha defesa é inabalável. Quero ver você me derrubar!' },
+    team: [['pedrisco', 20], ['areio', 22], ['rochedo', 23]], quote: 'Minha defesa é inabalável. Quero ver você me derrubar!' },
   { id: 'a2', leader: 'Marina', title: 'A Senhora das Marés', type: 'mare', badge: 'Insígnia Onda', emoji: '🌊', money: 2400,
-    team: [['escamim', 16], ['pincal', 17], ['barbatrom', 18], ['marolha', 20]], quote: 'O mar é calmo até a tempestade chegar.' },
+    team: [['escamim', 27], ['pincal', 28], ['barbatrom', 29], ['marolha', 30]], quote: 'O mar é calmo até a tempestade chegar.' },
   { id: 'a3', leader: 'Volt', title: 'O Relâmpago Vivo', type: 'raio', badge: 'Insígnia Faísca', emoji: '⚡', money: 3300,
-    team: [['faiscol', 23], ['engrenix', 24], ['voltarde', 26]], quote: 'Pisque e você já perdeu!' },
+    team: [['faiscol', 34], ['engrenix', 36], ['voltarde', 37]], quote: 'Pisque e você já perdeu!' },
   { id: 'a4', leader: 'Flora', title: 'A Jardineira Silenciosa', type: 'flora', badge: 'Insígnia Raiz', emoji: '🌿', money: 4200,
-    team: [['fungaris', 29], ['cactuspina', 30], ['petalis', 31], ['ramagem', 32]], quote: 'Toda semente carrega a força de uma floresta.' },
+    team: [['fungaris', 40], ['cactuspina', 41], ['petalis', 42], ['ramagem', 43]], quote: 'Toda semente carrega a força de uma floresta.' },
   { id: 'a5', leader: 'Kaio', title: 'O Punho de Ferro', type: 'bruto', badge: 'Insígnia Punho', emoji: '👊', money: 5100,
-    team: [['murrador', 35], ['lobravo', 35], ['rinobesouro', 36], ['colossomo', 38]], quote: 'Sem atalhos. Só treino, suor e força!' },
+    team: [['murrador', 46], ['lobravo', 47], ['rinobesouro', 48], ['colossomo', 49]], quote: 'Sem atalhos. Só treino, suor e força!' },
   { id: 'a6', leader: 'Selene', title: 'A Vidente Pálida', type: 'espectro', badge: 'Insígnia Véu', emoji: '👻', money: 6000,
-    team: [['assombro', 40], ['hipnoz', 41], ['cavalassombro', 42], ['lamentur', 44]], quote: 'Eu já vi como esta batalha termina...' },
+    team: [['assombro', 52], ['hipnoz', 53], ['cavalassombro', 54], ['lamentur', 55]], quote: 'Eu já vi como esta batalha termina...' },
   { id: 'a7', leader: 'Ignis', title: 'O Coração do Vulcão', type: 'chama', badge: 'Insígnia Brasa', emoji: '🔥', money: 6900,
-    team: [['duneiro', 46], ['labareon', 47], ['solarys', 48], ['pyrodraco', 50]], quote: 'Minha chama queima mais forte que a sua determinação?' },
+    team: [['duneiro', 58], ['labareon', 59], ['solarys', 60], ['pyrodraco', 61]], quote: 'Minha chama queima mais forte que a sua determinação?' },
   { id: 'a8', leader: 'Boreal', title: 'A Aurora Congelada', type: 'gelo', badge: 'Insígnia Aurora', emoji: '❄️', money: 8000,
-    team: [['nevasko', 52], ['tsunarca', 53], ['leviatar', 53], ['draquelon', 54], ['wyrmaro', 56]], quote: 'Apenas os mais frios de mente chegam à Liga.' }
+    team: [['nevasko', 64], ['tsunarca', 65], ['leviatar', 66], ['draquelon', 66], ['wyrmaro', 67]], quote: 'Apenas os mais frios de mente chegam à Liga.' }
 ];
 const LEAGUE = [
   { id: 'e1', leader: 'Morgana', title: 'Elite das Sombras', type: 'sombra', emoji: '🌑', money: 9000,
-    team: [['umbrafel', 58], ['pecanhar', 58], ['agourel', 59], ['cactuspina', 59], ['lamentur', 61]], quote: 'Na escuridão, só eu enxergo.' },
+    team: [['umbrafel', 73], ['pecanhar', 74], ['agourel', 75], ['cactuspina', 75], ['lamentur', 76]], quote: 'Na escuridão, só eu enxergo.' },
   { id: 'e2', leader: 'Dante', title: 'Elite do Aço', type: 'metal', emoji: '⚙️', money: 9500,
-    team: [['engrenix', 60], ['bigornado', 60], ['montaurus', 61], ['colossomo', 61], ['couracal', 62]], quote: 'O aço não dobra. Nem eu.' },
+    team: [['engrenix', 75], ['bigornado', 76], ['montaurus', 77], ['colossomo', 77], ['couracal', 78]], quote: 'O aço não dobra. Nem eu.' },
   { id: 'e3', leader: 'Íris', title: 'Elite da Luz', type: 'luz', emoji: '✨', money: 10000,
-    team: [['petalis', 62], ['lumipteris', 62], ['serafinio', 63], ['solarys', 63], ['oraculon', 65]], quote: 'A luz revela todas as fraquezas.' },
+    team: [['petalis', 77], ['lumipteris', 78], ['serafinio', 79], ['solarys', 79], ['oraculon', 80]], quote: 'A luz revela todas as fraquezas.' },
   { id: 'e4', leader: 'Hector', title: 'Elite Dracônica', type: 'draco', emoji: '🐉', money: 11000,
-    team: [['draquelon', 64], ['leviatar', 65], ['pyrodraco', 65], ['wyrmaro', 66], ['wyrmaro', 67]], quote: 'Dragões não conhecem a derrota.' },
+    team: [['draquelon', 79], ['leviatar', 80], ['pyrodraco', 81], ['wyrmaro', 81], ['wyrmaro', 82]], quote: 'Dragões não conhecem a derrota.' },
   { id: 'champ', leader: 'Aurélio', title: 'Campeão de Primalis', type: 'neutro', emoji: '🏆', money: 20000,
-    team: [['tempestor', 68], ['kitsunar', 68], ['tsunarca', 69], ['silvarok', 69], ['colossomo', 70], ['wyrmaro', 72]], quote: 'Chegou até aqui... Mostre por que merece o título!' }
+    team: [['tempestor', 82], ['kitsunar', 83], ['tsunarca', 84], ['silvarok', 84], ['colossomo', 85], ['wyrmaro', 86]], quote: 'Chegou até aqui... Mostre por que merece o título!' }
 ];
 
 // ── Cidades ──
@@ -103,15 +103,15 @@ const LEAGUE = [
 // Só se avança vencendo o ginásio da cidade atual. "cap" é o nível máximo dos primais que aparecem para ele
 // (selvagens, aparições no canal e ovos misteriosos); acima disso, só treinando e batalhando (até o nível 120).
 const CITIES = [
-  { id: 'c1', name: 'Vila Pedregal', cap: 13, desc: 'Vilarejo de casas de pedra ao pé da serra, onde toda jornada começa.' },
-  { id: 'c2', name: 'Porto Maresia', cap: 20, desc: 'Cais movimentado, cheiro de sal e barcos chegando de todo canto.' },
-  { id: 'c3', name: 'Centelha', cap: 27, desc: 'Cidade de oficinas e torres de cobre que zumbem com eletricidade.' },
-  { id: 'c4', name: 'Verdelume', cap: 33, desc: 'Ruas suspensas entre árvores gigantes iluminadas por vagalumes.' },
-  { id: 'c5', name: 'Forte Bigorna', cap: 39, desc: 'Antiga fortaleza de ferreiros e lutadores, com arenas em cada praça.' },
-  { id: 'c6', name: 'Vale Sussurro', cap: 45, desc: 'Vila envolta em névoa, cheia de lanternas e histórias de fantasmas.' },
-  { id: 'c7', name: 'Brasárdea', cap: 51, desc: 'Cidade forjada na encosta do vulcão, de telhados vermelhos e fontes termais.' },
-  { id: 'c8', name: 'Glacéria', cap: 57, desc: 'Cidadela de gelo eterno onde a aurora dança todas as noites.' },
-  { id: 'c9', name: 'Cume da Liga', cap: 70, desc: 'O topo do continente. Aqui só chegam os treinadores com as 8 insígnias.' }
+  { id: 'c1', name: 'Vila Pedregal', cap: 15, desc: 'Vilarejo de casas de pedra ao pé da serra, onde toda jornada começa.' },
+  { id: 'c2', name: 'Porto Maresia', cap: 22, desc: 'Cais movimentado, cheiro de sal e barcos chegando de todo canto.' },
+  { id: 'c3', name: 'Centelha', cap: 29, desc: 'Cidade de oficinas e torres de cobre que zumbem com eletricidade.' },
+  { id: 'c4', name: 'Verdelume', cap: 35, desc: 'Ruas suspensas entre árvores gigantes iluminadas por vagalumes.' },
+  { id: 'c5', name: 'Forte Bigorna', cap: 41, desc: 'Antiga fortaleza de ferreiros e lutadores, com arenas em cada praça.' },
+  { id: 'c6', name: 'Vale Sussurro', cap: 47, desc: 'Vila envolta em névoa, cheia de lanternas e histórias de fantasmas.' },
+  { id: 'c7', name: 'Brasárdea', cap: 53, desc: 'Cidade forjada na encosta do vulcão, de telhados vermelhos e fontes termais.' },
+  { id: 'c8', name: 'Glacéria', cap: 59, desc: 'Cidadela de gelo eterno onde a aurora dança todas as noites.' },
+  { id: 'c9', name: 'Cume da Liga', cap: 68, desc: 'O topo do continente. Aqui só chegam os treinadores com as 8 insígnias.' }
 ];
 const CHAMPION_CAP = 90;
 const MAX_LEVEL = 120;

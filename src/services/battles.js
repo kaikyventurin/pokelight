@@ -97,7 +97,7 @@ async function create(i, { kind, foe, context = {}, zone, settingsExtra = {} }) 
       { id: i.user.id, name: t.name, team, avatar: t.look },
       { id: foe.id || 'npc', name: foe.name, ai: true, title: foe.title, team: foe.team.map(c => B.makeBattler(c, { fullHeal: true })), items: foe.items || {} }
     ],
-    settings: { xpMult: cfg.economy.xpMult, catchMult: cfg.economy.catchMult, trainerBonus: battleBonus(kind, context), ...settingsExtra },
+    settings: { xpMult: cfg.economy.xpMult, catchMult: cfg.economy.catchMult, trainerBonus: battleBonus(kind, context), elite: !!(context.arenaId || context.leagueStep != null), ...settingsExtra },
     meta: { zone }
   });
   // códex: visto

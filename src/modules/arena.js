@@ -97,7 +97,7 @@ async function fight(i, arenaId) {
   await battles.ensureFree(i);
   const a = ARENAS[idx];
   const has = t.badges.includes(a.id);
-  const npc = { name: a.leader, title: a.title, team: leaderTeam(a.team, 16 + idx), money: has ? Math.floor(a.money * 0.4) : a.money, items: { super_pocao: idx >= 2 ? 2 : 1, hiper_pocao: idx >= 5 ? 1 : 0 } };
+  const npc = { name: a.leader, title: a.title, team: leaderTeam(a.team, 16 + idx), money: has ? Math.floor(a.money * 0.4) : a.money, items: { super_pocao: 2, hiper_pocao: idx >= 3 ? 1 : 0, pocao_maxima: idx >= 6 ? 1 : 0 } };
   const zone = ZONES[Math.min(ZONES.length - 1, idx + 1)].id;
   const doc = await battles.startNpc(i, { npc, zone, context: { arenaId: a.id } });
   doc.state.log.unshift(`{arena} **${a.leader}**: “${a.quote}”`);

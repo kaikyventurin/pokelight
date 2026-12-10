@@ -197,8 +197,11 @@ test('limite de nível por cidade', () => {
   assert.strictEqual(MAX_LEVEL, 120);
   assert.strictEqual(STAT_MAX, 120);
   assert.strictEqual(cityOf({ badges: [] }).id, 'c1');
-  assert.strictEqual(levelCap({ badges: [] }), 13);
-  assert.strictEqual(levelCap({ badges: ['a1', 'a2'] }), 27);
+  assert.strictEqual(levelCap({ badges: [] }), 15);
+  assert.strictEqual(levelCap({ badges: ['a1', 'a2'] }), 29);
+  // ginásio de cada cidade fica de 5 a 8 níveis acima do limite dela
+  const { ARENAS } = require('../src/data/world');
+  ARENAS.forEach((a, n) => assert.ok(a.team.every(([, lv]) => lv >= CITIES[n].cap + 5 && lv <= CITIES[n].cap + 8), a.leader));
   assert.strictEqual(cityOf({ badges: Array(8).fill('x') }).id, 'c9');
   for (let n = 1; n < CITIES.length; n++) assert.ok(CITIES[n].cap > CITIES[n - 1].cap);
   // selvagens respeitam o limite em todas as zonas
