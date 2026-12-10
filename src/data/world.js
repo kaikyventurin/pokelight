@@ -69,21 +69,21 @@ const ZONE = Object.fromEntries(ZONES.map(z => [z.id, z]));
 // ── Arenas ──
 const ARENAS = [
   { id: 'a1', leader: 'Tobias', title: 'O Muro de Pedra', type: 'terra', badge: 'Insígnia Rocha', emoji: '🪨', money: 1500,
-    team: [['pedrisco', 20], ['areio', 22], ['rochedo', 23]], quote: 'Minha defesa é inabalável. Quero ver você me derrubar!' },
+    team: [['pedrisco', 18], ['areio', 19], ['rochedo', 20]], quote: 'Minha defesa é inabalável. Quero ver você me derrubar!' },
   { id: 'a2', leader: 'Marina', title: 'A Senhora das Marés', type: 'mare', badge: 'Insígnia Onda', emoji: '🌊', money: 2400,
-    team: [['escamim', 27], ['pincal', 28], ['barbatrom', 29], ['marolha', 30]], quote: 'O mar é calmo até a tempestade chegar.' },
+    team: [['escamim', 25], ['pincal', 26], ['barbatrom', 26], ['marolha', 27]], quote: 'O mar é calmo até a tempestade chegar.' },
   { id: 'a3', leader: 'Volt', title: 'O Relâmpago Vivo', type: 'raio', badge: 'Insígnia Faísca', emoji: '⚡', money: 3300,
-    team: [['faiscol', 34], ['engrenix', 36], ['voltarde', 37]], quote: 'Pisque e você já perdeu!' },
+    team: [['faiscol', 32], ['engrenix', 33], ['voltarde', 34]], quote: 'Pisque e você já perdeu!' },
   { id: 'a4', leader: 'Flora', title: 'A Jardineira Silenciosa', type: 'flora', badge: 'Insígnia Raiz', emoji: '🌿', money: 4200,
-    team: [['fungaris', 40], ['cactuspina', 41], ['petalis', 42], ['ramagem', 43]], quote: 'Toda semente carrega a força de uma floresta.' },
+    team: [['fungaris', 38], ['cactuspina', 39], ['petalis', 39], ['ramagem', 40]], quote: 'Toda semente carrega a força de uma floresta.' },
   { id: 'a5', leader: 'Kaio', title: 'O Punho de Ferro', type: 'bruto', badge: 'Insígnia Punho', emoji: '👊', money: 5100,
-    team: [['murrador', 46], ['lobravo', 47], ['rinobesouro', 48], ['colossomo', 49]], quote: 'Sem atalhos. Só treino, suor e força!' },
+    team: [['murrador', 44], ['lobravo', 45], ['rinobesouro', 45], ['colossomo', 46]], quote: 'Sem atalhos. Só treino, suor e força!' },
   { id: 'a6', leader: 'Selene', title: 'A Vidente Pálida', type: 'espectro', badge: 'Insígnia Véu', emoji: '👻', money: 6000,
-    team: [['assombro', 52], ['hipnoz', 53], ['cavalassombro', 54], ['lamentur', 55]], quote: 'Eu já vi como esta batalha termina...' },
+    team: [['assombro', 50], ['hipnoz', 51], ['cavalassombro', 51], ['lamentur', 52]], quote: 'Eu já vi como esta batalha termina...' },
   { id: 'a7', leader: 'Ignis', title: 'O Coração do Vulcão', type: 'chama', badge: 'Insígnia Brasa', emoji: '🔥', money: 6900,
-    team: [['duneiro', 58], ['labareon', 59], ['solarys', 60], ['pyrodraco', 61]], quote: 'Minha chama queima mais forte que a sua determinação?' },
+    team: [['duneiro', 56], ['labareon', 57], ['solarys', 57], ['pyrodraco', 58]], quote: 'Minha chama queima mais forte que a sua determinação?' },
   { id: 'a8', leader: 'Boreal', title: 'A Aurora Congelada', type: 'gelo', badge: 'Insígnia Aurora', emoji: '❄️', money: 8000,
-    team: [['nevasko', 64], ['tsunarca', 65], ['leviatar', 66], ['draquelon', 66], ['wyrmaro', 67]], quote: 'Apenas os mais frios de mente chegam à Liga.' }
+    team: [['nevasko', 62], ['tsunarca', 63], ['leviatar', 63], ['draquelon', 64], ['wyrmaro', 64]], quote: 'Apenas os mais frios de mente chegam à Liga.' }
 ];
 const LEAGUE = [
   { id: 'e1', leader: 'Morgana', title: 'Elite das Sombras', type: 'sombra', emoji: '🌑', money: 9000,
