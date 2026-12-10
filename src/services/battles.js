@@ -340,7 +340,7 @@ async function act(i, battleId, action, arg, client) {
       return ui.send(i, payload);
     }
     a = { type: 'item', item, target: target ?? st.sides[side].active };
-    B.validate(st, side, a);
+    try { B.validate(st, side, a); } catch (err) { throw new UserError(err.message, { icon: 'mochila' }); }
     trainers.takeItem(t, item);
   } else throw new UserError('Ação desconhecida.');
 

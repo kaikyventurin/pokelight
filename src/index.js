@@ -123,14 +123,24 @@ async function connectMongo() {
   }
 }
 
-// Registro de memória no console (ajuda a ver se a hospedagem está perto do limite de RAM)
+// Registro de memória no console (ajuda a ver se a hospedagem está perto do limite de RAM).
+// Mede a cada 15 s e registra o pico de cada intervalo de 10 min: picos curtos (várias imagens sendo
+// geradas ao mesmo tempo) não aparecem numa medição isolada.
 const MEM_LIMIT_MB = Number(process.env.RAM_MB || 512);
+let memPeak = 0;
 setInterval(() => {
   const rss = Math.round(process.memoryUsage().rss / 1048576);
+  memPeak = Math.max(memPeak, rss);
   if (rss > MEM_LIMIT_MB * 0.8) {
     console.warn(`[Primalis] Memória alta: ${rss} MB de ${MEM_LIMIT_MB} MB. Limpando caches de imagem.`);
     require('./render/sprites').clearAllArt();
-  } else console.log(`[Primalis] Memória: ${rss} MB`);
+    if (global.gc) global.gc();
+  }
+}, 15_000).unref();
+setInterval(() => {
+  const rss = Math.round(process.memoryUsage().rss / 1048576);
+  console.log(`[Primalis] Memória: ${rss} MB (pico ${Math.max(memPeak, rss)} MB)`);
+  memPeak = 0;
 }, 10 * 60_000).unref();
 
 (async () => {

@@ -54,7 +54,7 @@ Também existem:
 
 1. Crie um banco **MongoDB** na Discloud e copie o link de conexão.
 2. Copie `.env.example` para `.env` e preencha `DISCORD_TOKEN` e `MONGODB_URI`.
-3. Compacte a pasta do projeto **sem** `node_modules` (o `.discloudignore` já exclui) e envie na Discloud. O `discloud.config` já aponta para `src/index.js` com 512 MB de RAM.
+3. Compacte a pasta do projeto **sem** `node_modules` (o `.discloudignore` já exclui) e envie na Discloud. O `discloud.config` já aponta para `src/launcher.js` (que roda o bot, registra quedas e religa em segundos) com 512 MB de RAM.
 4. No servidor, use **/painel → Aparições** para escolher os canais onde os primais aparecem e **/painel → Registros** para o canal de logs.
 
 ## Artes das espécies
