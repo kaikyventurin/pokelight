@@ -69,7 +69,15 @@ function createClient(withContent) {
   });
 
   // 4014 = intenção privilegiada não liberada no Developer Portal: liga sem ela
-  c.on(Events.ShardDisconnect, ev => { if (ev?.code === 4014 && withContent) fallback(); });
+  c.on(Events.ShardDisconnect, ev => {
+    console.warn(`[Discord] Desconectado (código ${ev?.code ?? '?'}${ev?.reason ? `: ${ev.reason}` : ''}).`);
+    if (ev?.code === 4014 && withContent) fallback();
+  });
+  c.on(Events.ShardReconnecting, () => console.warn('[Discord] Reconectando...'));
+  c.on(Events.ShardResume, () => console.log('[Discord] Conexão retomada.'));
+  c.on(Events.ShardError, err => console.error('[Discord] Erro na conexão:', err?.message || err));
+  c.on(Events.Error, err => console.error('[Discord] Erro do cliente:', err?.stack || err));
+  c.on(Events.Invalidated, () => fatal('Sessão do Discord invalidada', 'o Discord encerrou a sessão do bot'));
   return c;
 }
 
@@ -96,8 +104,38 @@ async function fallback() {
 
 mongoose.connection.on('disconnected', () => console.warn('[Primalis] MongoDB desconectado — tentando reconectar...'));
 mongoose.connection.on('reconnected', () => console.log('[Primalis] MongoDB reconectado.'));
+// Comunicação com o lançador (src/launcher.js): sinal de vida e motivo de erro fatal
+const report = msg => { if (process.send && process.connected) try { process.send(msg); } catch {} };
+const rssMB = () => Math.round(process.memoryUsage().rss / 1048576);
+setInterval(() => report({ type: 'alive', rss: rssMB() }), 20_000);
+
+// Erro fatal: registra o motivo completo e sai para o lançador religar o bot limpo
+// (continuar rodando depois de uma exceção não tratada deixa o bot num estado quebrado/"zumbi").
+let dying = false;
+function fatal(reason, err) {
+  if (dying) return;
+  dying = true;
+  console.error(`[Primalis] ERRO FATAL — ${reason}:`, err?.stack || err || '');
+  report({ type: 'fatal', rss: rssMB(), reason: `${reason}: ${err?.message || err || 'sem detalhes'}` });
+  Promise.race([client?.destroy(), new Promise(r => setTimeout(r, 3000))])
+    .catch(() => {})
+    .finally(() => setTimeout(() => process.exit(1), 500));
+}
+
 process.on('unhandledRejection', err => console.error('[Primalis] Promessa rejeitada:', err));
-process.on('uncaughtException', err => console.error('[Primalis] Exceção não tratada:', err));
+process.on('uncaughtException', err => fatal('Exceção não tratada', err));
+
+// Vigia da conexão com o Discord: se ficar 5 min desconectado sem conseguir voltar, reinicia o bot
+const DISCORD_DOWN_MS = Number(process.env.DISCORD_DOWN_MINUTES || 5) * 60_000;
+let discordDownSince = null;
+setInterval(() => {
+  if (!client || dying) return;
+  if (client.isReady() && client.ws.status === 0) { discordDownSince = null; return; }
+  discordDownSince ??= Date.now();
+  if (Date.now() - discordDownSince > DISCORD_DOWN_MS) {
+    fatal('Conexão com o Discord caiu e não voltou', `sem conexão há ${Math.round((Date.now() - discordDownSince) / 60000)} min (status ${client.ws.status})`);
+  }
+}, 30_000).unref();
 for (const sig of ['SIGINT', 'SIGTERM']) {
   process.once(sig, async () => {
     console.log('[Primalis] Encerrando...');
@@ -149,4 +187,4 @@ setInterval(() => {
   console.log('[Primalis] MongoDB conectado.');
   await runMigrations();
   await connect(prefixEnabled);
-})().catch(err => { console.error('[Primalis] Falha ao iniciar:', err); process.exit(1); });
+})().catch(err => fatal('Falha ao iniciar', err));
