@@ -29,15 +29,12 @@ function statsFor(role, bst, id) {
   return w.map((x, k) => Math.max(15, Math.round((bst * x) / sum + (((h >> (k * 3)) % 9) - 4))));
 }
 
-// HABITAT: [zona de origem, espécie, nível mínimo] — o world.js escolhe a zona final
-// (a de origem, ou a primeira a partir dela cujo nível alcança o mínimo)
-function register(S) {
-  const HABITAT = [];
-  const addHabitat = (zone, id, need = 0) => HABITAT.push([zone, id, need]);
-
+// Monta a função L, que registra uma linha evolutiva inteira
+function makeL(S, addHabitat, defaults = {}) {
   // L(zona, papel, grupo de ovo, evoluções, estágios, opções)
   // evoluções: número = nível; 'item:<id>' = cristal; 'trade' = troca
-  function L(zone, role, egg, evo, stages, opts = {}) {
+  return function L(zone, role, egg, evo, stages, opts = {}) {
+    opts = { ...defaults, ...opts };
     const n = stages.length;
     const bst = opts.bst || (opts.pseudo ? PSEUDO : BST[n]);
     const rar = opts.rarity || (opts.pseudo ? ['raro', 'epico', 'epico'] : n === 3 ? ['comum', 'incomum', 'raro'] : n === 2 ? ['comum', 'incomum'] : ['raro']);
@@ -51,14 +48,24 @@ function register(S) {
         ev = typeof s === 'number' ? { to: next, level: s } : s === 'trade' ? { to: next, trade: true } : { to: next, item: String(s).replace('item:', '') };
       }
       S(id, name, emoji, types, statsFor(role, bst[k], id), {
-        rarity: rar[k], evo: ev, egg, growth, female: opts.female, desc,
+        rarity: rar[k], evo: ev, egg, growth, female: opts.female, desc, region: opts.region,
+        starter: !!opts.starter && k === 0,
         yield: { [YIELD[role]]: Math.min(3, k + 1 + (n === 1 ? 1 : 0)) }
       });
+      if (opts.noWild && k === 0 && !opts.wild) return;
       if (k === 0) addHabitat(zone, id);
       else if (k === 1 && typeof evo[0] === 'number' && n === 3) addHabitat(zone, id, evo[0] + 4);
       else if (k === 1 && typeof evo[0] === 'number' && n === 2 && evo[0] <= 34) addHabitat(zone, id, evo[0] + 6);
     });
-  }
+  };
+}
+
+// HABITAT: [zona de origem, espécie, nível mínimo] — o world.js escolhe a zona final
+// (a de origem, ou a primeira a partir dela cujo nível alcança o mínimo)
+function register(S) {
+  const HABITAT = [];
+  const addHabitat = (zone, id, need = 0) => HABITAT.push([zone, id, need]);
+  const L = makeL(S, addHabitat);
 
   // ── Linhas de três estágios ───────────────────────────────
   L('floresta', 'spa', 'voo', [17, 35], [
@@ -186,4 +193,4 @@ function register(S) {
   return HABITAT;
 }
 
-module.exports = { register, slug };
+module.exports = { register, makeL, slug, statsFor };

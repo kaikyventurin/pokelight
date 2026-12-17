@@ -20,6 +20,7 @@ I('ultra_capsula', 'Ultra Cápsula', '🟡', 'capsula', 1200, 'Taxa de captura 2
 I('capsula_rapida', 'Cápsula Relâmpago', '⚡', 'capsula', 1000, '4× mais eficaz se lançada no primeiro turno.', { mult: 1, firstTurn: 4 });
 I('capsula_crepuscular', 'Cápsula Crepuscular', '🌙', 'capsula', 1000, '3× mais eficaz contra primais Sombra e Espectro.', { mult: 1, typeBonus: { types: ['sombra', 'espectro'], mult: 3 } });
 I('capsula_marinha', 'Cápsula Marinha', '🌊', 'capsula', 1000, '3× mais eficaz contra primais Maré e Flora.', { mult: 1, typeBonus: { types: ['mare', 'flora'], mult: 3 } });
+I('capsula_tropical', 'Cápsula Tropical', '🌴', 'capsula', 1000, '3× mais eficaz contra primais Vento, Toxina e Terra.', { mult: 1, typeBonus: { types: ['vento', 'toxina', 'terra'], mult: 3 } });
 I('capsula_mestra', 'Cápsula Mestra', '🟣', 'capsula', 0, 'Captura garantida. Extremamente rara.', { mult: 255, sell: 0, category: 'capsula' });
 
 // Cura de PV
@@ -54,6 +55,7 @@ I('cristal_trovao', 'Cristal Trovão', '💛', 'evolucao', 3000, 'Faz certas esp
 I('cristal_solar', 'Cristal Solar', '🌞', 'evolucao', 3000, 'Faz certas espécies evoluírem.', { category: 'evolucao' });
 I('cristal_lunar', 'Cristal Lunar', '🌙', 'evolucao', 3000, 'Faz certas espécies evoluírem.', { category: 'evolucao' });
 I('cristal_glacial', 'Cristal Glacial', '🧊', 'evolucao', 3000, 'Faz certas espécies evoluírem.', { category: 'evolucao' });
+I('cristal_prismatico', 'Cristal Prismático', '🌈', 'evolucao', 3500, 'Faz certas espécies do Arquipélago de Solmar evoluírem.', { category: 'evolucao' });
 
 // Especiais
 I('fruto_ancestral', 'Fruto Ancestral', '🍑', 'especial', 4800, 'Sobe 1 nível do primal instantaneamente.', { levelUp: 1, category: 'especial' });

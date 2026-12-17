@@ -87,6 +87,7 @@ async function go(i, cid, zoneId, client) {
   const cfg = await requireOn(i);
   const zone = ZONE[zoneId];
   if (!zone) throw new UserError('Zona inválida.');
+  if (zone.region !== (t.region || 'r1')) throw new UserError(`**${zone.name}** fica em outra região.`, { icon: 'mapa' });
   if (t.badges.length < zone.badges) throw new UserError(`**${zone.name}** requer **${zone.badges} insígnia(s)**.`, { icon: 'cadeado' });
   const c = creatures.refreshCare(await creatures.getOwned(i, cid));
   if (c.isEgg) throw new UserError('Ovos não saem em expedições.');

@@ -21,11 +21,17 @@ const SECTIONS = {
     '**Equipe** organiza os 6 que lutam; a **Caixa** guarda o resto. O **Centro de Cura** recupera PV, PP e estados de graça.'
   ]],
   aventura: ['mapa', 'Exploração e expedições', [
-    '**Cidades** — sua cidade depende das insígnias: Vila Pedregal (primais até o Nv. 5), Porto Maresia (12), Centelha (20), Verdelume (28), Forte Bigorna (36), Vale Sussurro (45), Brasárdea (55), Glacéria (65) e Cume da Liga (75; 85 para campeões).',
+    '**Cidades** — sua cidade depende das insígnias: Vila Pedregal (primais até o Nv. 15), Porto Maresia (22), Centelha (29), Verdelume (35), Forte Bigorna (41), Vale Sussurro (47), Brasárdea (53), Glacéria (59) e Cume da Liga (68; 90 para campeões).',
     'Só se avança de cidade vencendo o **ginásio** dela. Acima do limite, os primais sobem treinando e batalhando, até o **nível 120**.',
     '**Explorar** — zonas com primais selvagens, treinadores, itens e moedas. Novas zonas abrem com insígnias.',
     '**Expedição** — envie um primal para caçar: volta na hora com moedas, XP, comidas e itens raros (recarga por primal).',
     'Nos canais de aparição, primais selvagens surgem sozinhos: **Batalhar** para enfraquecer e capturar, ou **Lançar cápsula** direto (1 tentativa).'
+  ]],
+  regioes: ['mapa', 'Regiões', [
+    '**Duas regiões**: o **Continente de Primalis** e o **Arquipélago de Solmar**, cada uma com 9 cidades, 9 zonas, 8 ginásios, a própria Liga e primais que só vivem nela.',
+    'Vencer a **Liga do Continente** libera o arquipélago. Em **Mais sistemas → Viajar entre regiões**, você começa lá **do zero**: novo inicial, sem insígnias, moedas ou itens.',
+    'O progresso da região que ficou para trás (primais, moedas, itens, insígnias, Torre e criadouro) fica **guardado** e volta inteiro quando você viajar de volta.',
+    '**Códex, conquistas, missões e nível de treinador** valem para todas as regiões: insígnias e Ligas de todas elas contam para o seu nível.'
   ]],
   batalha: ['batalha', 'Batalhas', [
     'Use os **golpes** (verde = super eficaz), a **mochila**, **troque** de primal ou **capture** selvagens.',

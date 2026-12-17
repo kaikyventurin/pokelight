@@ -1,6 +1,6 @@
 'use strict';
 // Exploração (pela central do /jogar) — viaje pelas zonas: encontre primais selvagens, treinadores, itens e moedas.
-const { ZONES, ZONE, levelCap, cityOf } = require('../data/world');
+const { ZONE, levelCap, cityOf, regionOf } = require('../data/world');
 const { ITEMS } = require('../data/items');
 const { SPECIES } = require('../data/species');
 const { wildFor, randomTrainer, weighted, randInt } = require('../engine/generate');
@@ -8,7 +8,7 @@ const creatures = require('../services/creatures');
 const scenes = require('../render/scenes');
 const cards = require('../render/cards');
 const ui = require('../util/v2');
-const { e, zoneE, itemE } = require('../util/emojis');
+const { e, zoneE, itemE, ZONE_ICON } = require('../util/emojis');
 const { fmt, ts } = require('../util/format');
 const { UserError } = require('../util/errors');
 const { getConfig } = require('../services/guilds');
@@ -17,9 +17,9 @@ const battles = require('../services/battles');
 const { menuBtn } = require('./common');
 
 function zoneOptions(t, current) {
-  return ZONES.map(z => {
+  return regionOf(t).zones.map(z => {
     const open = t.badges.length >= z.badges;
-    return { label: `${z.name} • Nv. ${z.levels[0]}–${z.levels[1]}`, value: z.id, description: open ? z.desc : `Bloqueada: requer ${z.badges} insígnia(s)`, icon: open ? (z.id === 'vulcao' ? 't_chama' : z.id === 'ceu' ? 't_raio' : { campos: 'broto', floresta: 'arvores', cavernas: 'cristal', costa: 'ondas', pico: 'neve', ruinas: 'liga', santuario: 'magia' }[z.id]) : 'cadeado', default: z.id === current };
+    return { label: `${z.name} • Nv. ${z.levels[0]}–${z.levels[1]}`, value: z.id, description: open ? z.desc : `Bloqueada: requer ${z.badges} insígnia(s)`, icon: open ? ZONE_ICON[z.id] || 'mapa' : 'cadeado', default: z.id === current };
   });
 }
 
@@ -28,10 +28,10 @@ async function home(i, notice) {
   const cfg = await getConfig(i.guildId);
   if (!cfg.modules.explore) throw new UserError('A exploração está desativada neste servidor.', { icon: 'cadeado' });
   const uid = i.user.id;
-  const img = await scenes.zonesCard(t.badges.length, { title: 'EXPLORAR' });
+  const img = await scenes.zonesCard(t.badges.length, { title: `EXPLORAR ${regionOf(t).short.toUpperCase()}`, zones: regionOf(t).zones });
   const cd = t.cooldowns?.explore ? new Date(t.cooldowns.explore).getTime() - Date.now() : 0;
   return ui.send(i, ui.view(ui.container(
-    ui.hero('explorar', 'Explorar Primalis', `${cityOf(t).name} • primais até o Nv. ${levelCap(t)} • ${t.badges.length}/8 insígnias`),
+    ui.hero('explorar', `Explorar ${regionOf(t).name}`, `${cityOf(t).name} • primais até o Nv. ${levelCap(t)} • ${t.badges.length}/8 insígnias`),
     notice ? ui.text(notice) : null,
     ui.gallery('mapa.png'),
     ui.text([
@@ -54,6 +54,7 @@ async function go(i, zoneId) {
   if (!cfg.modules.explore) throw new UserError('A exploração está desativada neste servidor.', { icon: 'cadeado' });
   const zone = ZONE[zoneId];
   if (!zone) throw new UserError('Zona inválida.');
+  if (zone.region !== (t.region || 'r1')) throw new UserError(`**${zone.name}** fica em outra região. Use **Viajar entre regiões** para ir até lá.`, { title: 'Outra região', icon: 'mapa' });
   if (t.badges.length < zone.badges) throw new UserError(`**${zone.name}** só abre com **${zone.badges} insígnia(s)**. Desafie as arenas!`, { title: 'Zona bloqueada', icon: 'cadeado' });
   const cd = t.cooldowns?.explore ? new Date(t.cooldowns.explore).getTime() - Date.now() : 0;
   if (cd > 0) throw new UserError(`Seus primais estão recuperando o fôlego. Explore de novo ${ts(Date.now() + cd)}.`, { title: 'Calma, treinador!', icon: 'relogio' });

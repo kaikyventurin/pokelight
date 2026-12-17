@@ -149,6 +149,9 @@ M('trovao_celeste', 'Trovão Celeste', 'raio', 'E', 100, 100, 5, 5, { status: ['
 M('fenda_tectonica', 'Fenda Tectônica', 'terra', 'F', 110, 95, 5, 5, { signature: true });
 M('aurora_eterna', 'Aurora Eterna', 'luz', 'E', 100, 100, 5, 5, { heal: 0.25, signature: true });
 M('mente_absoluta', 'Mente Absoluta', 'mente', 'S', 0, null, 10, 5, { stage: { who: 'self', stats: { spa: 1, spd: 1, spe: 1 } }, signature: true });
+M('fogo_serpente', 'Fogo da Serpente', 'chama', 'E', 100, 100, 5, 5, { status: ['burn', 30], confuse: 20, signature: true, desc: 'Chamas fantasmas que queimam e confundem.' });
+M('rastro_invertido', 'Rastro Invertido', 'flora', 'F', 100, 100, 5, 5, { stage: { who: 'foe', stats: { acc: -1 }, chance: 50 }, signature: true, desc: 'Investida que deixa rastros falsos e confunde a mira do alvo.' });
+M('mare_perolada', 'Maré Perolada', 'mare', 'E', 95, 100, 5, 5, { heal: 0.3, signature: true, desc: 'Onda de luz perolada que também cura quem a usa.' });
 
 const STRUGGLE = { id: 'esforco', name: 'Esforço Final', type: 'neutro', cat: 'F', power: 50, acc: null, pp: 1, tier: 0, recoil: 0.25 };
 

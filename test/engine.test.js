@@ -224,13 +224,15 @@ test('limite de nível por cidade', () => {
   assert.ok(Object.values(MIN_LEVEL).every(v => v >= 1 && v <= 120));
 });
 
-test('Códex com 50 famílias, todas com linha evolutiva', () => {
+test('Códex com 50 famílias no continente e 27 no arquipélago, todas com linha evolutiva', () => {
   const { SPECIES: ALL, STARTERS, baseForm } = require('../src/data/species');
   const { REMOVED } = require('../src/data/removed');
   const { learnset } = require('../src/engine/stats');
   const list = Object.values(ALL);
   const families = new Set(list.filter(s => !['lendario', 'mitico', 'ultramitico', 'celestial'].includes(s.rarity)).map(s => baseForm(s.id)));
-  assert.strictEqual(families.size, 50);
+  const byRegion = r => [...families].filter(b => ALL[b].region === r).length;
+  assert.strictEqual(byRegion('r1'), 50);
+  assert.strictEqual(byRegion('r2'), 27);
   for (const b of families) assert.ok(ALL[b].evo, `${b} sem linha evolutiva`);
   assert.strictEqual(new Set(list.map(s => s.name.toLowerCase())).size, list.length, 'nomes únicos');
   // toda espécie retirada tem substituta válida para os dados salvos
@@ -305,4 +307,32 @@ test('XP de uma vez nunca passa de 2 níveis', () => {
   const capped = B.xpCap('fagulho', 6, xp, 1e9);
   assert.strictEqual(xp + capped, xpForLevel(g, 8));
   assert.strictEqual(B.xpCap('fagulho', 6, xp, 10), 10);
+});
+
+test('Regiões: zonas, ginásios, Liga e iniciais próprios, e progresso somado', () => {
+  const { REGIONS, REGION_LIST, ZONES, ALL_ARENAS, cityOf, levelCap } = require('../src/data/world');
+  const { SPECIES: ALL, ORDER, startersOf } = require('../src/data/species');
+  const regions = require('../src/services/regions');
+  assert.strictEqual(new Set(ZONES.map(z => z.id)).size, ZONES.length, 'ids de zona únicos');
+  assert.strictEqual(new Set(ALL_ARENAS.map(a => a.id)).size, ALL_ARENAS.length, 'ids de ginásio únicos');
+  for (const r of REGION_LIST) {
+    assert.strictEqual(r.zones.length, 9, r.id);
+    assert.strictEqual(r.arenas.length, 8, r.id);
+    assert.strictEqual(r.league.length, 5, r.id);
+    assert.strictEqual(r.cities.length, 9, r.id);
+    assert.strictEqual(startersOf(r.id).length, 3, r.id);
+    for (const z of r.zones) for (const id of z.species) assert.strictEqual(ALL[id].region, r.id, `${id} fora da região em ${z.id}`);
+  }
+  // as espécies novas ficam no fim do Códex (a numeração antiga não muda)
+  const firstR2 = ORDER.findIndex(id => ALL[id].region === 'r2');
+  assert.strictEqual(ALL.seraphyx.num, firstR2);
+  assert.ok(ORDER.slice(firstR2).every(id => ALL[id].region === 'r2'));
+  // treinador no arquipélago com o continente guardado
+  const t = { region: 'r2', badges: ['b1', 'b2'], leagueWins: 0, money: 10, regionSaves: { r1: { badges: ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8'], leagueWins: 2, money: 999 } } };
+  assert.strictEqual(regions.totalBadges(t), 10);
+  assert.strictEqual(regions.totalLeagueWins(t), 2);
+  assert.ok(regions.unlocked(t, 'r2'));
+  assert.strictEqual(cityOf(t).name, REGIONS.r2.cities[2].name);
+  assert.strictEqual(levelCap(t), REGIONS.r2.cities[2].cap);
+  assert.ok(!regions.unlocked({ region: 'r1', badges: [], leagueWins: 0 }, 'r2'));
 });

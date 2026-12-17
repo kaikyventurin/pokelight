@@ -161,25 +161,20 @@ async function connectMongo() {
   }
 }
 
-// Registro de memória no console (ajuda a ver se a hospedagem está perto do limite de RAM).
-// Mede a cada 15 s e registra o pico de cada intervalo de 10 min: picos curtos (várias imagens sendo
-// geradas ao mesmo tempo) não aparecem numa medição isolada.
+// Memória: o lançador vigia o container inteiro e manda "trim" quando ela sobe; o bot também se vigia
+// sozinho quando roda sem o lançador. Limpar = soltar as artes em cache e forçar a coleta de lixo.
 const MEM_LIMIT_MB = Number(process.env.RAM_MB || 512);
-let memPeak = 0;
+function trimMemory(why) {
+  const before = rssMB();
+  require('./render/sprites').clearAllArt();
+  if (global.gc) global.gc();
+  console.warn(`[Primalis] Memória liberada (${why}): ${before} MB → ${rssMB()} MB.`);
+}
+process.on('message', m => { if (m?.type === 'trim') trimMemory('pedido do lançador'); });
+let lastTrim = 0;
 setInterval(() => {
-  const rss = Math.round(process.memoryUsage().rss / 1048576);
-  memPeak = Math.max(memPeak, rss);
-  if (rss > MEM_LIMIT_MB * 0.8) {
-    console.warn(`[Primalis] Memória alta: ${rss} MB de ${MEM_LIMIT_MB} MB. Limpando caches de imagem.`);
-    require('./render/sprites').clearAllArt();
-    if (global.gc) global.gc();
-  }
+  if (rssMB() > MEM_LIMIT_MB * 0.7 && Date.now() - lastTrim > 60_000) { lastTrim = Date.now(); trimMemory('uso alto'); }
 }, 15_000).unref();
-setInterval(() => {
-  const rss = Math.round(process.memoryUsage().rss / 1048576);
-  console.log(`[Primalis] Memória: ${rss} MB (pico ${Math.max(memPeak, rss)} MB)`);
-  memPeak = 0;
-}, 10 * 60_000).unref();
 
 (async () => {
   mongoose.set('strictQuery', true);

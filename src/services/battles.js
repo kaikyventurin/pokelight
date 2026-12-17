@@ -8,7 +8,7 @@ const B = require('../engine/battle');
 const { SPECIES, LEGEND, RARITY } = require('../data/species');
 const { MOVES } = require('../data/moves');
 const { ITEMS } = require('../data/items');
-const { ZONE, ARENAS, LEAGUE, cityOf, levelCap } = require('../data/world');
+const { ZONE, ALL_ARENAS, regionOf, REGION_LIST, cityOf, levelCap } = require('../data/world');
 const { effectiveness, TYPES } = require('../data/types');
 const cards = require('../render/cards');
 const ui = require('../util/v2');
@@ -219,8 +219,8 @@ function headline(doc) {
   const st = doc.state;
   const ctx = doc.context || {};
   if (st.kind === 'pvp') return { icon: 'batalha', title: `${st.sides[0].name} vs ${st.sides[1].name}`, sub: 'Batalha PvP' };
-  if (ctx.arenaId) { const a = ARENAS.find(x => x.id === ctx.arenaId); return { icon: 'arena', title: `Ginásio — ${a.leader}`, sub: `${a.title} • Insígnia em jogo: ${a.badge}` }; }
-  if (ctx.leagueStep != null) { const l = LEAGUE[ctx.leagueStep]; return { icon: 'liga', title: `Liga — ${l.leader}`, sub: `${l.title} • Desafio ${ctx.leagueStep + 1}/5` }; }
+  if (ctx.arenaId) { const a = ALL_ARENAS.find(x => x.id === ctx.arenaId); return { icon: 'arena', title: `Ginásio — ${a.leader}`, sub: `${a.title} • Insígnia em jogo: ${a.badge}` }; }
+  if (ctx.leagueStep != null) { const l = regionOf(ctx.region).league[ctx.leagueStep]; return { icon: 'liga', title: `Liga — ${l.leader}`, sub: `${l.title} • Desafio ${ctx.leagueStep + 1}/5` }; }
   if (ctx.towerFloor) return { icon: 'castelo', title: `Torre Primal — andar ${ctx.towerFloor}`, sub: st.sides[1].name };
   if (st.kind === 'npc') return { icon: 'batalha', title: `Batalha contra ${st.sides[1].name}`, sub: ZONE[ctx.zone]?.name };
   const foe = st.sides[1].team[0];
@@ -572,19 +572,24 @@ async function finish(i, doc, client) {
     t.stats.battlesWon++;
     lines.push(`${e('moedas')} Você ganhou **${fmt(money)} moedas** de ${ctx.npcName}.`);
     if (ctx.arenaId && !t.badges.includes(ctx.arenaId)) {
-      const a = ARENAS.find(x => x.id === ctx.arenaId);
+      const a = ALL_ARENAS.find(x => x.id === ctx.arenaId);
       t.badges.push(ctx.arenaId);
       lines.push(`${e('insignia')} Você conquistou a **${a.badge}**! (${t.badges.length}/8)`);
       lines.push(`${e("mapa")} Você seguiu viagem para **${cityOf(t).name}**: agora encontra primais até o **Nv. ${levelCap(t)}**.`);
       log(client, doc.guildId, 'arena', 'Insígnia conquistada', [`<@${t.userId}> derrotou **${a.leader}** e ganhou a **${a.badge}** (${t.badges.length}/8)`]);
     }
     if (ctx.leagueStep != null) {
+      const LEAGUE = regionOf(ctx.region || t.region).league;
+      const reg = regionOf(ctx.region || t.region);
       t.leagueProgress = ctx.leagueStep + 1;
       if (ctx.leagueStep === LEAGUE.length - 1) {
+        const firstWin = !t.leagueWins;
         t.leagueWins++; t.leagueProgress = 0;
         t.hallOfFame.push({ at: new Date(), team: docs.map(c => c.speciesId) });
-        lines.push(`${e('coroa')} **Você é o novo Campeão de Primalis!** Seu time entrou para o Hall da Fama.`);
-        log(client, doc.guildId, 'liga', 'Novo campeão!', [`${e('coroa')} <@${t.userId}> venceu a Liga de Primalis!`]);
+        lines.push(`${e('coroa')} **Você é o novo Campeão de ${reg.short}!** Seu time entrou para o Hall da Fama.`);
+        const nextRegion = REGION_LIST.find(r => r.requires === reg.id);
+        if (firstWin && nextRegion) lines.push(`${e('mapa')} **Nova região liberada: ${nextRegion.name}!** Em **Mais sistemas → Viajar entre regiões** você pode começar do zero lá. Seu progresso aqui fica guardado.`);
+        log(client, doc.guildId, 'liga', 'Novo campeão!', [`${e('coroa')} <@${t.userId}> venceu a Liga de ${reg.short}!`]);
         if (cfg.championRoleId) i.member?.roles?.add(cfg.championRoleId).catch(() => {});
       } else lines.push(`${e('liga')} Próximo desafio: **${LEAGUE[ctx.leagueStep + 1].leader}** — ${LEAGUE[ctx.leagueStep + 1].title}.`);
     }
@@ -610,7 +615,7 @@ async function finish(i, doc, client) {
   const buttons = [ui.btn(`m:team:${t.userId}`, 'Equipe', { icon: 'grupo' }), ui.btn(`m:center:${t.userId}`, 'Centro de Cura', { icon: 'cura' })];
   if (ctx.towerFloor) buttons.unshift(won ? ui.btn(`tw:fight:${t.userId}`, `Andar ${ctx.towerFloor + 1}`, { style: 'danger', icon: 'escada' }) : ui.btn(`tw:home:${t.userId}`, 'Torre', { icon: 'castelo' }));
   if (ctx.source === 'explore') buttons.unshift(ui.btn(`x:go:${t.userId}:${ctx.zone}`, 'Explorar de novo', { style: 'primary', icon: 'explorar' }));
-  if (ctx.leagueStep != null && won && ctx.leagueStep < LEAGUE.length - 1) buttons.unshift(ui.btn(`a:league:${t.userId}:${ctx.leagueStep + 1}`, 'Próximo desafio', { style: 'primary', icon: 'liga' }));
+  if (ctx.leagueStep != null && won && ctx.leagueStep < regionOf(ctx.region || t.region).league.length - 1) buttons.unshift(ui.btn(`a:league:${t.userId}:${ctx.leagueStep + 1}`, 'Próximo desafio', { style: 'primary', icon: 'liga' }));
   const learner = docs.find(c => c.pendingMoves.length);
   if (learner) buttons.push(ui.btn(`c:moves:${t.userId}:${learner._id}`, 'Golpes novos!', { style: 'success', icon: 'codex' }));
   const extra = [ui.sep(), ui.text(`### ${e(won || st.endReason === 'capture' ? 'trofeu' : 'bandeira')} Resultado\n${lines.join('\n') || 'A batalha terminou.'}`), ...files.map(f => ui.gallery(f.name)), ...ui.rows(buttons)];

@@ -3,7 +3,11 @@ const Trainer = require('../models/Trainer');
 const { UserError } = require('../util/errors');
 const { ITEMS } = require('../data/items');
 
-const get = (guildId, userId) => Trainer.findOne({ guildId, userId });
+async function get(guildId, userId) {
+  const t = await Trainer.findOne({ guildId, userId });
+  if (t?.regionMove) await require('./regions').finishMove(t); // viagem entre regiões interrompida por uma queda
+  return t;
+}
 
 async function requireTrainer(i, userId = i.user.id) {
   const t = await get(i.guildId, userId);

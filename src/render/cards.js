@@ -6,7 +6,7 @@ const { SPECIES, RARITY, PREVO } = require('../data/species');
 const { MOVES } = require('../data/moves');
 const { TYPES } = require('../data/types');
 const { STATUS, ITEMS } = require('../data/items');
-const { NATURES, STAT_NAMES, ZONE, ARENAS } = require('../data/world');
+const { NATURES, STAT_NAMES, ZONE, regionOf } = require('../data/world');
 const { THEMES, TITLES } = require('../data/cosmetics');
 const { calcStats, xpForLevel, MAX_LEVEL } = require('../engine/stats');
 const { mood, healthLabel, isSleeping } = require('../engine/care');
@@ -395,7 +395,7 @@ async function trainerCard(t, { party = [], arts = {}, avatarName } = {}) {
   }
   C.panel(ctx, 352, 270, 614, 110, { label: 'Insígnias' });
   for (let i = 0; i < 8; i++) {
-    const a = ARENAS[i]; const has = t.badges?.includes(a.id);
+    const a = regionOf(t).arenas[i]; const has = t.badges?.includes(a.id);
     const x = 380 + i * 72; const y = 304;
     ctx.beginPath(); ctx.arc(x + 26, y + 30, 26, 0, Math.PI * 2);
     ctx.fillStyle = has ? THEME.purpleDeep : 'rgba(255,255,255,0.06)'; ctx.fill();
@@ -445,4 +445,4 @@ async function messageCard(heading, lines, { icon = 'sparkles', speciesId, shiny
   return C.encode(canvas);
 }
 
-module.exports = { creatureCard, battleScene, spawnCard, expeditionCard, evolutionCard, codexCard, teamCard, trainerCard, avatarPreview, messageCard, drawTrainer, xpProgress };
+module.exports = require('./limit').limited({ creatureCard, battleScene, spawnCard, expeditionCard, evolutionCard, codexCard, teamCard, trainerCard, avatarPreview, messageCard, drawTrainer, xpProgress });

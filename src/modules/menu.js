@@ -14,11 +14,14 @@ const creatures = require('../services/creatures');
 const battles = require('../services/battles');
 const { menuBtn, creatureOptions, line, trainerSummary } = require('./common');
 const journey = require('../services/journey');
-const { cityOf, levelCap } = require('../data/world');
+const { cityOf, levelCap, regionOf, REGION_LIST } = require('../data/world');
+const regions = require('../services/regions');
 const pfImg = require('../render/profile');
 
 async function home(i) {
   const t = await trainers.requireTrainer(i);
+  // região nova ainda sem parceiro: abre a escolha do inicial dela
+  if (!t.starterId && regions.current(t) !== 'r1') return require('./start').regionWelcome(i, t);
   const uid = i.user.id;
   const active = await battles.activeBattleOf(i.guildId, uid);
   const party = await creatures.party(i.guildId, uid);
@@ -38,6 +41,7 @@ async function home(i) {
   if (dailyReady) alerts.push(ui.item([`${e('diario')} **Recompensa diária disponível**`, `-# Sequência atual: ${t.daily.streak || 0} dia(s)`], ui.btn(`m:daily:${uid}:a`, 'Coletar', { style: 'success', icon: 'diario' })));
 
   const more = [
+    { label: 'Viajar entre regiões', value: 'rg:home:{u}', icon: 'mapa', description: REGION_LIST.some(r => r.id !== regions.current(t) && regions.unlocked(t, r.id)) ? 'Uma nova região está liberada!' : 'Vença a Liga para liberar a próxima região' },
     { label: 'Mercador Viajante', value: 'mc:home:{u}', icon: 'loja', description: 'Ofertas do dia com desconto e itens raros' },
     { label: 'Conquistas', value: 'pf:tab:{u}:{u}:conquistas', icon: 'premio', description: `${ach.done}/${ach.total} níveis conquistados` },
     { label: 'Códex', value: 'cx:home:{u}:0', icon: 'codex', description: `${t.codex.caught.length} espécies registradas` },
@@ -50,7 +54,7 @@ async function home(i) {
   ].filter(Boolean).map(o => ({ ...o, value: o.value.replaceAll('{u}', uid) }));
 
   const body = [
-    ui.hero('home', 'Central do treinador', `${t.name} • Nível ${lv.level} de treinador • ${cityOf(t).name}`, {
+    ui.hero('home', 'Central do treinador', `${t.name} • Nível ${lv.level} de treinador • ${cityOf(t).name}, ${regionOf(t).short}`, {
       thumb: 'attachment://avatar.png',
       lines: [
         ui.fields([
@@ -233,7 +237,7 @@ const RANKS = {
   captures: { label: 'Capturas', icon: 'capsula', sort: { 'stats.captures': -1 }, value: t => `${fmt(t.stats.captures)} capturas` },
   codex: { label: 'Códex', icon: 'codex', value: t => `${t.codex.caught.length} espécies` },
   money: { label: 'Riqueza', icon: 'moedas', sort: { money: -1 }, value: t => `${fmt(t.money)} moedas` },
-  badges: { label: 'Insígnias', icon: 'insignia', value: t => `${t.badges.length}/8 insígnias${t.leagueWins ? ` • ${t.leagueWins}× campeão` : ''}` },
+  badges: { label: 'Insígnias', icon: 'insignia', value: t => `${regions.totalBadges(t)} insígnias${regions.totalLeagueWins(t) ? ` • ${regions.totalLeagueWins(t)}× campeão` : ''}` },
   pvp: { label: 'PvP', icon: 'batalha', sort: { 'stats.pvpWins': -1 }, value: t => `${t.stats.pvpWins}V / ${t.stats.pvpLosses}D` },
   battles: { label: 'Vitórias', icon: 'espada', sort: { 'stats.battlesWon': -1 }, value: t => `${fmt(t.stats.battlesWon)} vitórias` }
 };
@@ -243,8 +247,8 @@ async function ranking(i, type = 'captures') {
   let list;
   if (r.sort) list = await Trainer.find({ guildId: i.guildId }).sort(r.sort).limit(10);
   else {
-    const all = await Trainer.find({ guildId: i.guildId }).select('userId name codex badges leagueWins').lean();
-    const key = type === 'codex' ? t => t.codex.caught.length : t => t.badges.length * 10 + (t.leagueWins || 0);
+    const all = await Trainer.find({ guildId: i.guildId }).select('userId name codex badges leagueWins region regionSaves').lean();
+    const key = type === 'codex' ? t => t.codex.caught.length : t => regions.totalBadges(t) * 10 + regions.totalLeagueWins(t);
     list = all.sort((a, b) => key(b) - key(a)).slice(0, 10).map(t => ({ ...t, stats: {} }));
   }
   const medals = ['coroa', 'trofeu', 'insignia'];

@@ -43,14 +43,15 @@ const ICONS = {
 // ícones de itens, zonas e arenas
 const ITEM_ICON = {
   capsula: 'capsula', super_capsula: 'capsula', ultra_capsula: 'capsula', capsula_rapida: 'capsula', capsula_crepuscular: 'capsula',
-  capsula_marinha: 'capsula', capsula_mestra: 'capsula', pocao: 'pocao', super_pocao: 'pocao', hiper_pocao: 'seringa', pocao_maxima: 'pocao',
+  capsula_marinha: 'capsula', capsula_tropical: 'capsula', capsula_mestra: 'capsula', pocao: 'pocao', super_pocao: 'pocao', hiper_pocao: 'seringa', pocao_maxima: 'pocao',
   reviver: 'pena', reviver_max: 'pena', antidoto: 'remedio', pomada: 'curativo', relaxante: 'remedio', sino: 'sino', aquecedor: 'remedio',
   cura_total: 'cura', elixir: 'pocao', remedio: 'estetoscopio', baga_doce: 'fruta', pao_mel: 'biscoito', peixe_assado: 'peixe',
   ensopado: 'sopa', banquete: 'carne', doce_estelar: 'doce', cafe_forte: 'cafe', cristal_igneo: 'cristal', cristal_marinho: 'cristal',
-  cristal_trovao: 'cristal', cristal_solar: 'cristal', cristal_lunar: 'cristal', cristal_glacial: 'cristal', fruto_ancestral: 'fruta',
+  cristal_trovao: 'cristal', cristal_solar: 'cristal', cristal_lunar: 'cristal', cristal_glacial: 'cristal', cristal_prismatico: 'cristal', fruto_ancestral: 'fruta',
   essencia_genetica: 'dna', pergaminho_temperamento: 'pergaminho', amuleto_sorte: 'trevo', ovo_misterioso: 'ovo'
 };
-const ZONE_ICON = { campos: 'broto', floresta: 'arvores', cavernas: 'cristal', costa: 'ondas', vulcao: 't_chama', pico: 'neve', ruinas: 'liga', ceu: 't_raio', santuario: 'magia' };
+const ZONE_ICON = { campos: 'broto', floresta: 'arvores', cavernas: 'cristal', costa: 'ondas', vulcao: 't_chama', pico: 'neve', ruinas: 'liga', ceu: 't_raio', santuario: 'magia',
+  aurora: 'ondas', manguezal: 'arvores', dunas: 't_terra', selva: 'broto', pantano: 't_toxina', abismo: 't_mare', cidadela: 't_metal', prismas: 'cristal', ninho: 'magia' };
 const CAT_ICON = { capsula: 'capsula', cura: 'pocao', comida: 'comer', evolucao: 'cristal', especial: 'diario' };
 
 const ids = new Map(); // nome -> id

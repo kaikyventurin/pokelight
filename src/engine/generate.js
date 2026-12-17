@@ -84,7 +84,9 @@ function fitToCap(creature, cap) {
 
 // Zona aleatória para canais em modo automático (favorece zonas iniciais)
 function autoZone(rng = Math.random) {
-  return weighted(ZONES.map((z, i) => [z, Math.max(1, 12 - i * 1.3)]), rng);
+  // peso maior para as zonas iniciais de cada região
+  const pos = {};
+  return weighted(ZONES.map(z => { pos[z.region] = (pos[z.region] || 0) + 1; return [z, Math.max(1, 12 - (pos[z.region] - 1) * 1.3)]; }), rng);
 }
 
 function wildFor(zoneId, opts = {}) {

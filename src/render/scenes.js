@@ -113,13 +113,14 @@ async function leaderCard(leader, { heading, badgeWon = false, locked = false, a
 }
 
 // ── Mapa de zonas ──
-async function zonesCard(badges = 0, { title = 'MAPA DE PRIMALIS', selected } = {}) {
+async function zonesCard(badges = 0, { title = 'MAPA DE PRIMALIS', selected, zones = ZONES.filter(z => z.region === 'r1') } = {}) {
   const { canvas, ctx, W, H } = C.make(1000, 560);
   C.background(ctx, W, H);
   C.frame(ctx, W, H, title);
-  const iconFor = { campos: 'sprout', floresta: 'trees', cavernas: 'gem', costa: 'waves', vulcao: 'flame', pico: 'mountain-snow', ruinas: 'landmark', ceu: 'zap', santuario: 'wand-sparkles' };
-  for (let i = 0; i < ZONES.length; i++) {
-    const z = ZONES[i];
+  const iconFor = { campos: 'sprout', floresta: 'trees', cavernas: 'gem', costa: 'waves', vulcao: 'flame', pico: 'mountain-snow', ruinas: 'landmark', ceu: 'zap', santuario: 'wand-sparkles',
+    aurora: 'sunrise', manguezal: 'trees', dunas: 'mountain', selva: 'leaf', pantano: 'biohazard', abismo: 'droplet', cidadela: 'cog', prismas: 'gem', ninho: 'sparkles' };
+  for (let i = 0; i < zones.length; i++) {
+    const z = zones[i];
     const col = i % 3; const row = Math.floor(i / 3);
     const x = 40 + col * 312; const y = 88 + row * 150;
     const open = badges >= z.badges;
@@ -138,7 +139,7 @@ async function zonesCard(badges = 0, { title = 'MAPA DE PRIMALIS', selected } = 
     }
     C.roundRect(ctx, x, y, 296, 138, 14);
     ctx.strokeStyle = z.id === selected ? THEME.gold : open ? THEME.panelBorder : 'rgba(255,255,255,0.12)'; ctx.lineWidth = z.id === selected ? 3 : 1.5; ctx.stroke();
-    await C.drawIcon(ctx, open ? iconFor[z.id] : 'lock', x + 18, y + 20, 40, open ? '#fff' : 'rgba(255,255,255,0.35)');
+    await C.drawIcon(ctx, open ? iconFor[z.id] || 'map' : 'lock', x + 18, y + 20, 40, open ? '#fff' : 'rgba(255,255,255,0.35)');
     C.text(ctx, z.name, x + 70, y + 46, { size: 18, family: THEME.fontTitle, color: open ? '#fff' : THEME.dim, max: 214 });
     C.text(ctx, `Nv. ${z.levels[0]}–${z.levels[1]}`, x + 70, y + 70, { size: 14, weight: 900, color: open ? THEME.gold : THEME.dim });
     if (open) C.wrap(ctx, z.desc, x + 18, y + 98, 262, 18, { size: 12, maxLines: 2, color: THEME.muted });
@@ -241,4 +242,4 @@ async function towerCard({ floor = 1, best = 0, level = 1, size = 1, boss = fals
   return C.encode(canvas);
 }
 
-module.exports = { boxCard, tradeCard, leaderCard, zonesCard, daycareCard, shopCard, towerCard, LEADER_LOOK };
+module.exports = require('./limit').limited({ boxCard, tradeCard, leaderCard, zonesCard, daycareCard, shopCard, towerCard, LEADER_LOOK });

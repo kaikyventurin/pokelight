@@ -5,3 +5,4 @@ test
 .git
 *.log
 assets/gemini
+.runtime

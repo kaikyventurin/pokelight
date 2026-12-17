@@ -45,6 +45,10 @@ const TrainerSchema = new Schema({
   // Mercador Viajante: compras feitas no dia atual (por oferta)
   merchant: { day: { type: String, default: null }, bought: { type: Map, of: Number, default: () => ({}) } },
   achievements: { type: [String], default: [] },
+  // Regiões: a atual, o progresso guardado das outras (ver services/regions.js) e uma viagem em andamento
+  region: { type: String, default: 'r1' },
+  regionSaves: { type: Schema.Types.Mixed, default: () => ({}) },
+  regionMove: { type: Schema.Types.Mixed, default: null },
   missions: {
     day: { type: String, default: null }, daily: { type: [String], default: [] }, dailyBase: { type: Map, of: Number, default: () => ({}) }, dailyClaimed: { type: [String], default: [] },
     week: { type: String, default: null }, weekly: { type: String, default: null }, weeklyBase: { type: Map, of: Number, default: () => ({}) }, weeklyClaimed: { type: Boolean, default: false }

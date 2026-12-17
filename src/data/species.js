@@ -36,6 +36,7 @@ function S(id, name, emoji, types, base, opts = {}) {
     hatchMinutes: opts.hatchMinutes || ({ comum: 30, incomum: 60, raro: 90, epico: 150 }[rarity] || 180),
     signature: opts.signature || [],
     starter: !!opts.starter,
+    region: opts.region || 'r1',
     desc: opts.desc || ''
   };
   ORDER.push(id);
@@ -122,6 +123,11 @@ S('aethelion', 'Aethelion', '🌌', ['mente', 'luz'], [100, 100, 100, 120, 120, 
 S('cosmyrax', 'Cosmyrax', '🐉', ['draco', 'mente'], [105, 125, 100, 135, 105, 110], { rarity: 'ultramitico', growth: 'lento', egg: 'indef', female: null, yield: { atk: 1, spa: 2 }, desc: 'Dragão das galáxias, coberto de armadura dourada. Planetas giram em volta dele como luas obedientes.' });
 S('seraphyx', 'Seraphyx', '🕊️', ['luz', 'vento', 'neutro', 'chama', 'mare', 'flora', 'raio', 'gelo', 'terra', 'toxina', 'mente', 'sombra', 'espectro', 'bruto', 'metal', 'draco'], [110, 110, 110, 140, 130, 120], { rarity: 'celestial', growth: 'lento', egg: 'indef', female: null, yield: { hp: 1, spa: 1, spd: 1 }, desc: 'A ave celestial de luz pura, dona de todos os elementos. Sua aura é tão intensa que a noite vira dia por onde ela passa.' });
 
+// ── Região 2: Arquipélago de Solmar (no fim do Códex, para não mudar a numeração anterior) ──
+const r2 = require('./species_r2');
+HABITAT.push(...r2.register(S));
+r2.registerLegends(S, (zone, id, need = 0) => HABITAT.push([zone, id, need]));
+
 // pré-evolução (para ovos)
 const PREVO = {};
 for (const sp of Object.values(SPECIES)) if (sp.evo) PREVO[sp.evo.to] = sp.id;
@@ -142,11 +148,13 @@ const RARITY = {
 const LEGEND = ['lendario', 'mitico', 'ultramitico', 'celestial'];
 const isLegend = sp => LEGEND.includes(typeof sp === 'string' ? sp : sp?.rarity);
 
-const STARTERS = ORDER.filter(id => SPECIES[id].starter);
+// iniciais de cada região (STARTERS = os da primeira, para quem começa a jornada)
+const startersOf = region => ORDER.filter(id => SPECIES[id].starter && SPECIES[id].region === region);
+const STARTERS = startersOf('r1');
 const findSpecies = q => {
   if (!q) return null;
   const k = String(q).trim().toLowerCase();
   return SPECIES[k] || Object.values(SPECIES).find(s => s.name.toLowerCase() === k || String(s.num) === k.replace('#', '')) || null;
 };
 
-module.exports = { SPECIES, ORDER, RARITY, LEGEND, isLegend, STARTERS, PREVO, baseForm, findSpecies, HABITAT };
+module.exports = { SPECIES, ORDER, RARITY, LEGEND, isLegend, STARTERS, startersOf, PREVO, baseForm, findSpecies, HABITAT };

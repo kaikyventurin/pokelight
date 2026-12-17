@@ -3,7 +3,8 @@
 // perder recomeça do primeiro. Novos recordes dão prêmios, e a cada 10 andares há um Guardião.
 const Trainer = require('../models/Trainer');
 const { SPECIES, LEGEND } = require('../data/species');
-const { ZONES, NPC_NAMES, NPC_CLASSES } = require('../data/world');
+const { REGIONS, NPC_NAMES, NPC_CLASSES } = require('../data/world');
+const ZONES = REGIONS.r1.zones; // cenário dos andares (a Torre é igual em todas as regiões)
 const { ITEMS } = require('../data/items');
 const { generateCreature, pick } = require('../engine/generate');
 const scenes = require('../render/scenes');

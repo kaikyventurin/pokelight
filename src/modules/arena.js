@@ -1,6 +1,6 @@
 'use strict';
 // Arenas e Liga (pela central do /jogar) — oito líderes de arena em sequência e a Liga com quatro Elites e o Campeão.
-const { ARENAS, LEAGUE, ZONES, CITIES, cityOf, levelCap } = require('../data/world');
+const { cityOf, levelCap, regionOf } = require('../data/world');
 const { SPECIES } = require('../data/species');
 const { TYPES } = require('../data/types');
 const { generateCreature } = require('../engine/generate');
@@ -14,7 +14,7 @@ const trainers = require('../services/trainers');
 const battles = require('../services/battles');
 const { menuBtn } = require('./common');
 
-const unlocked = (t, idx) => ARENAS.slice(0, idx).every(a => t.badges.includes(a.id));
+const unlocked = (t, idx) => regionOf(t).arenas.slice(0, idx).every(a => t.badges.includes(a.id));
 
 // Equipe de um líder: genes altos e golpes de acordo com o nível
 function leaderTeam(list, quality = 20) {
@@ -28,6 +28,7 @@ function leaderTeam(list, quality = 20) {
 
 async function home(i) {
   const t = await trainers.requireTrainer(i);
+  const { arenas: ARENAS, cities: CITIES, zones: ZONES, league: LEAGUE, short: REGION, champion: CHAMPION } = regionOf(t);
   const cfg = await getConfig(i.guildId);
   if (!cfg.modules.arena) throw new UserError('As arenas estão desativadas neste servidor.', { icon: 'cadeado' });
   const uid = i.user.id;
@@ -43,7 +44,7 @@ async function home(i) {
     );
   });
   return ui.send(i, ui.view(ui.container(
-    ui.hero('arena', 'Ginásios de Primalis', `${t.badges.length}/8 insígnias${next >= 0 ? ` • próximo: ${ARENAS[next].leader}` : ' • todas conquistadas!'}`, {
+    ui.hero('arena', `Ginásios de ${REGION}`, `${t.badges.length}/8 insígnias${next >= 0 ? ` • próximo: ${ARENAS[next].leader}` : ' • todas conquistadas!'}`, {
       lines: [`${e('mapa')} Você está em **${cityOf(t).name}** (primais até o **Nv. ${levelCap(t)}**).${next >= 0 ? ` Vença **${ARENAS[next].leader}** para seguir para **${CITIES[next + 1].name}** (até o Nv. ${CITIES[next + 1].cap}).` : ''}\n-# Cada ginásio fica numa cidade e precisa ser vencido em ordem. Com as 8 insígnias, a **Liga** te espera.`]
     }),
     ui.sep(),
@@ -58,6 +59,7 @@ async function home(i) {
 
 async function view(i, arenaId) {
   const t = await trainers.requireTrainer(i);
+  const { arenas: ARENAS, cities: CITIES, zones: ZONES, league: LEAGUE, short: REGION, champion: CHAMPION } = regionOf(t);
   const cfg = await getConfig(i.guildId);
   const idx = ARENAS.findIndex(a => a.id === arenaId);
   if (idx < 0) throw new UserError('Arena inválida.');
@@ -89,6 +91,7 @@ async function view(i, arenaId) {
 
 async function fight(i, arenaId) {
   const t = await trainers.requireTrainer(i);
+  const { arenas: ARENAS, cities: CITIES, zones: ZONES, league: LEAGUE, short: REGION, champion: CHAMPION } = regionOf(t);
   const cfg = await getConfig(i.guildId);
   if (!cfg.modules.arena) throw new UserError('As arenas estão desativadas neste servidor.', { icon: 'cadeado' });
   const idx = ARENAS.findIndex(a => a.id === arenaId);
@@ -99,23 +102,24 @@ async function fight(i, arenaId) {
   const has = t.badges.includes(a.id);
   const npc = { name: a.leader, title: a.title, team: leaderTeam(a.team, 16 + idx), money: has ? Math.floor(a.money * 0.4) : a.money, items: { super_pocao: 2, hiper_pocao: idx >= 3 ? 1 : 0, pocao_maxima: idx >= 6 ? 1 : 0 } };
   const zone = ZONES[Math.min(ZONES.length - 1, idx + 1)].id;
-  const doc = await battles.startNpc(i, { npc, zone, context: { arenaId: a.id } });
+  const doc = await battles.startNpc(i, { npc, zone, context: { arenaId: a.id, region: t.region || 'r1' } });
   doc.state.log.unshift(`{arena} **${a.leader}**: “${a.quote}”`);
   return battles.present(i, doc);
 }
 
 async function leagueHome(i) {
   const t = await trainers.requireTrainer(i);
+  const { arenas: ARENAS, cities: CITIES, zones: ZONES, league: LEAGUE, short: REGION, champion: CHAMPION } = regionOf(t);
   const cfg = await getConfig(i.guildId);
   if (!cfg.modules.league) throw new UserError('A Liga está desativada neste servidor.', { icon: 'cadeado' });
   const uid = i.user.id;
   const ok = t.badges.length >= 8;
   const step = Math.min(t.leagueProgress || 0, LEAGUE.length - 1);
   const cur = LEAGUE[step];
-  const img = await scenes.leaderCard(cur, { heading: step === LEAGUE.length - 1 ? 'CAMPEÃO DE PRIMALIS' : `LIGA  •  DESAFIO ${step + 1}/5`, locked: !ok, arts: artMap(cfg), step });
+  const img = await scenes.leaderCard(cur, { heading: step === LEAGUE.length - 1 ? CHAMPION : `LIGA  •  DESAFIO ${step + 1}/5`, locked: !ok, arts: artMap(cfg), step });
   const lines = LEAGUE.map((l, n) => `${e(n < step ? 'sim' : n === step ? 'espada' : 'cadeado')} \`${n + 1}\` **${l.leader}** — ${l.title} • ${typeE(l.type)} ${TYPES[l.type].name}`);
   return ui.send(i, ui.view(ui.container(
-    ui.hero('liga', 'Liga de Primalis', ok ? `Campeão ${t.leagueWins}× • Desafio atual: ${step + 1}/5` : 'Requer as 8 insígnias'),
+    ui.hero('liga', `Liga de ${REGION}`, ok ? `Campeão ${t.leagueWins}× • Desafio atual: ${step + 1}/5` : 'Requer as 8 insígnias'),
     ui.gallery('liga.png'),
     ui.title('espada', 'Caminho do campeão', `${step}/5 vencidos nesta tentativa`),
     ui.text(lines.join('\n')),
@@ -133,6 +137,7 @@ async function leagueHome(i) {
 
 async function league(i, step) {
   const t = await trainers.requireTrainer(i);
+  const { arenas: ARENAS, cities: CITIES, zones: ZONES, league: LEAGUE, short: REGION, champion: CHAMPION } = regionOf(t);
   const cfg = await getConfig(i.guildId);
   if (!cfg.modules.league) throw new UserError('A Liga está desativada neste servidor.', { icon: 'cadeado' });
   if (t.badges.length < 8) throw new UserError('Você precisa das 8 insígnias para entrar na Liga.', { icon: 'cadeado' });
@@ -141,7 +146,7 @@ async function league(i, step) {
   await battles.ensureFree(i);
   const l = LEAGUE[step];
   const npc = { name: l.leader, title: l.title, team: leaderTeam(l.team, 24), money: l.money, items: { hiper_pocao: 2, pocao_maxima: step === LEAGUE.length - 1 ? 2 : 0 } };
-  const doc = await battles.startNpc(i, { npc, zone: 'santuario', context: { leagueStep: step } });
+  const doc = await battles.startNpc(i, { npc, zone: ZONES[ZONES.length - 1].id, context: { leagueStep: step, region: t.region || 'r1' } });
   doc.state.log.unshift(`{liga} **${l.leader}**: “${l.quote}”`);
   return battles.present(i, doc);
 }

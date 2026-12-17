@@ -320,7 +320,7 @@ async function component(i, { action, args }, client) {
     case 'badges': {
       const t = await trainers.get(i.guildId, args[0]);
       if (!t) throw new UserError('Treinador não encontrado.');
-      t.badges = require('../data/world').ARENAS.map(a => a.id);
+      t.badges = require('../data/world').regionOf(t).arenas.map(a => a.id);
       await t.save();
       log(client, i.guildId, 'admin', 'Insígnias concedidas', [`<@${uid}> deu as 8 insígnias para <@${t.userId}>.`]);
       return tools(i, t.userId, `${e('insignia')} Todas as insígnias foram concedidas.`);

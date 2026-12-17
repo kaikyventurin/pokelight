@@ -3,7 +3,7 @@
 const C = require('./canvas');
 const { THEME } = require('./theme');
 const { SPECIES } = require('../data/species');
-const { ARENAS } = require('../data/world');
+const { regionOf } = require('../data/world');
 const { THEMES, TITLES } = require('../data/cosmetics');
 const { calcStats } = require('../engine/stats');
 const { ICONS, strip } = require('../util/emojis');
@@ -73,7 +73,7 @@ async function profileCard(t, { party = [], arts = {}, lv, totalCreatures = 0, a
   // insígnias
   C.panel(ctx, 352, 270, 300, 124, { label: 'Insígnias' });
   for (let i = 0; i < 8; i++) {
-    const a = ARENAS[i]; const has = t.badges?.includes(a.id);
+    const a = regionOf(t).arenas[i]; const has = t.badges?.includes(a.id);
     const cx = 386 + (i % 4) * 66; const cy = 316 + Math.floor(i / 4) * 44;
     ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2);
     ctx.fillStyle = has ? THEME.purpleDeep : 'rgba(255,255,255,0.06)'; ctx.fill();
@@ -231,4 +231,4 @@ async function avatarThumb(t, lv) {
   return C.encode(canvas);
 }
 
-module.exports = { profileCard, achievementsCard, missionsCard, pingCard, levelBadge, avatarThumb };
+module.exports = require('./limit').limited({ profileCard, achievementsCard, missionsCard, pingCard, levelBadge, avatarThumb });

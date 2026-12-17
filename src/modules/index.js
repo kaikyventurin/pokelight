@@ -22,5 +22,6 @@ module.exports = [
   require('./pvp'),
   require('./trade'),
   require('./admin'),
-  require('./help')
+  require('./help'),
+  require('./travel')
 ];
